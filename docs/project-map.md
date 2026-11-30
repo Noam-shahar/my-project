@@ -27,27 +27,51 @@ Quick reference for the repository structure, Git status indicators, and common 
 3. **Perturbation Logging & Hiding from the Agent:**
    * `meshubash.py` outputs an `info` dictionary recording every injected change (noise level, baseline drift, exact spike indices and signs).
    * **Strict Isolation Rule:** When building the benchmark scenarios and MCP server, corrupted spectra and their `info` ground-truth logs must be stored/routed separately (e.g., separate evaluator-only JSON/folder that is never exposed through any MCP tool). The agent receives **only** the corrupted spectrum; only the local evaluator reads `info` and the clean reference to score the agent.
-4. **Agentic Loop — The PRRA ("Para" 🐄) Method (`fitter.py` + future `server.py`):**
+4. **Agentic Loop — The PRRA ("Purée" 🥔) Method (`fitter.py` + future `server.py`):**
    * **P**ropose → **R**un → **R**ead → **A**djust: the agent proposes a physical model (peak types, initial parameters, baseline type) and decides whether to run bidirectional cosmic-ray despiking and at what threshold.
    * `fitter.py` enforces strict physical bounds (`amplitude > 0`, `sigma > 0`, `0 <= fraction <= 1`), runs `lmfit`, and returns numeric metrics (`rmse`, `r2`, `aic`) plus `top_residuals` (the agent's "eyes").
    * The agent reads `top_residuals`, adjusts its proposal, and iterates until convergence.
+
+## Where Is the Line? (Ground vs. Agent)
+
+* **The Ground (`fitter.py`) computes — never decides:** It is the deterministic numerical engine (`lmfit`). It exposes the "buttons" (`gaussian`, `lorentzian`, `pseudo_voigt`, `baseline`, `despike`), enforces hard physical bounds, and returns exact metrics and residuals. Keeping the math out of the LLM avoids Approach A hallucinations.
+* **The Agent reasons — never computes:** It chooses *which* buttons to press (initial guesses, curve shapes, number of peaks, whether to despike), interprets `top_residuals` after each run, and decides how to adjust the next iteration.
 
 ## Key Guardrails (Don't Forget!)
 
 * **Determinism via `seed`:** Different `seed` values create different test puzzles, while reusing the same `seed` guarantees reproducible runs for `pytest` and before/after agent comparisons.
 * **Criterion 6 (Avoid "No Loop"):** Include challenging cases (cosmic rays + baseline drift + noise + overlapping multi-peak regions such as the `CCl4` doublet around `762` / `790 cm^-1`) so a single blind `lmfit` call cannot solve the spectrum.
 
+## Failure Log (Observed Issues & Findings)
+
+### Failure #1 — Blind Single-Peak Fit & Narrow Despike Window on `15000.txt`
+* **Initial test & symptom:** Ran `fit_spectrum` on `15000.txt - 15000__.txt` perturbed with `meshubash` (`seed = 42`, injected spikes at `x = 558, 718`), assuming a single Lorentzian peak at `x = 855.0` (the raw `argmax`).
+  * **Without despiking:** Fit collapsed (`r2 = 0.1204`, `rmse = 114.27`, `p0_amplitude = 0.0`). `top_residuals` surfaced the two injected spikes (`x = 558, 718`) plus an unexpected real negative spike in the background file at `x = 825` (`residual = -473.7`).
+  * **With initial despiking (`half_window = 2`, `threshold = 6.0`):** Removed `558, 718, 825`, **and also removed `854–857`**. Fit still failed (`r2 = 0.1354`, `rmse = 105.07`, `p0_sigma` hit the lower physical bound `1e-06`), while `top_residuals` pointed to large positive residuals near `x = 445, 446, 506` (`+218` to `+294`).
+* **Root cause (verified visually via `data/preview_15000.png`):**
+  1. `15000.txt` is actually the `CCl4` **Fermi resonance doublet** (`≈ 762` and `≈ 790 cm^-1`), appearing in uncalibrated CCD pixel coordinates as two broad overlapping peaks near `x ≈ 515` and `x ≈ 725`.
+  2. The raw subtracted spectrum contains **three real cosmic rays**: `+575` at `x = 855` (which fooled our blind `argmax` guess), `-286` at `x = 825` (from the background file `15000__.txt`), and a **wider (~3–5 px) `+450` spike at `x = 445`** sitting on the left shoulder of the first peak.
+  3. Because the original `despike_spectrum` window was only `±2` pixels (`half_window = 2`), it missed the wider real CCD spike at `x = 445`.
+* **Fix:** Widened `despike_spectrum` local-median window from `±2` to `±7` pixels (`half_window = 7`) so multi-pixel real cosmic rays are cleaned without distorting broad Raman peaks.
+* **Verification (2-Lorentzian fit on real `15000.txt`, `despike_threshold = 6.0`):**
+  * Cleaned all three real cosmic rays (`despiked_indices = [444, 445, 446, 825, 855, 856]`).
+  * Fit converged cleanly (`r2 = 0.9947`, `rmse = 8.15`, `aic = 4313.1`; fitted centers at pixels `505.8` and `734.0`, widths `sigma ≈ 101–111`).
+  * Minor remaining `top_residuals` (`+30` to `+50` at pixels `443, 447, 448`) correspond to the outer edges of the wide cosmic ray at `445` — visually confirmed in `data/fit_15000.png`.
+* **Status:** Resolved.
+
 ## Running Checklist
 
 - [x] Clone repo, open `my-project` in VS Code (WSL), create `feat/ground-simulator` branch
-- [x] Initialize `uv` environment (`lmfit`, `numpy`, `pytest`) and folder structure
+- [x] Initialize `uv` environment (`lmfit`, `numpy`, `pytest`, dev `matplotlib`) and folder structure
 - [x] Add `.gitignore` for Python caches and `.venv`
 - [x] Add first real `CCl4` data pair (`15000.txt`, `15000__.txt`) and `loader.py`
 - [x] Implement and verify `meshubash.py`
-- [ ] Commit `meshubash.py` and updated `docs/project-map.md`
-- [ ] Implement `fitter.py` (`lmfit` + bidirectional despiking + physical bounds + `top_residuals`)
+- [x] Commit `meshubash.py` and updated `docs/project-map.md`
+- [x] Implement and verify `fitter.py` (`lmfit` + widened bidirectional despiking + physical bounds + `top_residuals`)
 - [ ] Write unit tests in `tests/test_fitter.py` (determinism, bounds rejection, convergence) and pass `uv run pytest`
-- [ ] Add remaining `CCl4` peak pairs from the cloud to `data/` (including multi-peak/overlapping regions)
+- [ ] Add pixel-to-wavenumber (`cm^-1`) calibration from lab formula into `loader.py`
+- [ ] Add remaining `CCl4` peak pairs from the cloud to `data/`
+- [ ] Add standalone `plotting.py` helper (separate from the headless ground) supporting both 3-model visual comparison (Gaussian vs. Lorentzian vs. Pseudo-Voigt) and winning-fit + residuals figures
 - [ ] Build scenario generator that saves corrupted inputs separately from hidden ground-truth `info` logs
 - [ ] Push branch and open Pull Request
 - [ ] Wrap ground in MCP server (`src/raman_ground/server.py`) with strict isolation from hidden answers
