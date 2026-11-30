@@ -68,7 +68,7 @@ Quick reference for the repository structure, Git status indicators, and common 
 - [x] Implement and verify `meshubash.py`
 - [x] Commit `meshubash.py` and updated `docs/project-map.md`
 - [x] Implement and verify `fitter.py` (`lmfit` + widened bidirectional despiking + physical bounds + `top_residuals`)
-- [ ] Write unit tests in `tests/test_fitter.py` (determinism, bounds rejection, convergence) and pass `uv run pytest`
+- [x] Write unit tests in `tests/test_fitter.py` (determinism, bounds rejection, convergence) and pass `uv run pytest`
 - [ ] Add pixel-to-wavenumber (`cm^-1`) calibration from lab formula into `loader.py`
 - [ ] Add remaining `CCl4` peak pairs from the cloud to `data/`
 - [ ] Add standalone `plotting.py` helper (separate from the headless ground) supporting both 3-model visual comparison (Gaussian vs. Lorentzian vs. Pseudo-Voigt) and winning-fit + residuals figures
