@@ -21,16 +21,19 @@ guess is poor, standard optimization algorithms fail to converge on
 the true shape and output completely wrong fits.
 
 The goal of this project is to build an automated, agentic
-data-correction loop that intelligently fits Raman peaks without human
-intervention. Since the full spectrum is constructed peak by peak,
-improvement will be measured by evaluating the goodness-of-fit using
-metrics like the residual error (RMSE) and the coefficient of determination
-($R^2$). Additionally, when using synthetic data, the agent's accuracy will
-be scored directly against a known control dataset (ground truth). A strict
-requirement is that the agent must respect the physical meaning of the
-parameters. For instance, it cannot suggest a negative width or
-amplitude for a peak, and the Pseudo-Voigt mixing parameter must
-strictly remain between 0 and 1.
+data-correction loop that reconstructs and classifies Raman peaks
+from perturbed experimental spectra without human intervention.
+Starting from clean experimental data (after background subtraction),
+controlled and documented perturbations (such as noise and cosmic-ray
+spikes) are injected, and the agent must recover the underlying spectrum.
+Improvement will be measured by evaluating the goodness-of-fit using
+metrics like the residual error (RMSE) and the coefficient of
+determination ($R^2$), as well as scoring the reconstructed parameters
+directly against the unperturbed original spectrum (ground truth).
+A strict requirement is that the agent must respect the physical
+meaning of the parameters. For instance, it cannot suggest a negative
+width or amplitude for a peak, and the Pseudo-Voigt mixing parameter
+must strictly remain between 0 and 1.
 
 **Example:** Imagine you ate a delicious dish at a restaurant and want
 to recreate the exact recipe at home based only on taste. If you just
@@ -50,28 +53,30 @@ name an option you want to explore and explain what you need to check.)
 
 **The simulator in my project:**
 
-The "simulator" for this project will be a custom Python script that
-acts as the mathematical fitting environment, utilizing standard
-libraries like `scipy.optimize` to perform curve-fitting. It is
-designed to isolate and fit individual peaks one by one, rather than
-attempting to fit the entire spectrum simultaneously.
+The "simulator" for this project is a custom Python environment built
+around `lmfit` (`lmfit.models`) to perform curve-fitting, paired with a
+deterministic perturbation module. Unlike a simple single-peak fitter,
+it supports fitting both isolated peaks and full spectral regions with
+multiple overlapping peaks (such as the $CCl_4$ Fermi resonance doublet).
 
-* **Inputs:** For validation, it will generate isolated synthetic Raman
-  peaks with added noise. For real application, it will take raw data
-  loaded directly from `.txt` or `.csv` files and slice it into
-  specific peak regions. In both cases, it receives the agent's chosen
-  function type (Gaussian, Lorentzian, or Pseudo-Voigt) and initial
-  parameter guesses for that specific peak.
-* **Outputs:** The simulator runs the optimization based on the
-  agent's inputs. It returns the finalized fitted parameters for the
-  single peak, the residual error, and a performance score (comparing
-  the agent's fit to the exact ground truth when using synthetic data).
+- **Inputs:** It loads experimental Raman spectra from `.txt` files
+(subtracting the measured background file) and injects logged, seeded
+perturbations (like noise and cosmic-ray spikes) to create controlled
+test cases. For each iteration, it receives the agent's preprocessing
+settings (such as cosmic-ray despiking parameters), chosen line-shape
+models (Gaussian, Lorentzian, or Pseudo-Voigt), and initial parameter
+guesses.
 
-This Python environment will run locally on my PC (e.g., using Spyder)
-and easily accepts parameter guesses in simple text files (like JSON or YAML).
-By isolating and fitting the spectrum peak-by-peak, we drastically
-simplify the parameter space, allowing the agent to reason effectively
-about one shape at a time before moving on to the next.
+- **Outputs:** The simulator runs the optimization based on the
+agent's inputs and returns the finalized fitted parameters, goodness-of-fit
+metrics (like RMSE, $R^2$), the largest residual outliers (to help
+diagnose uncleaned spikes or missing peaks), and an accuracy score
+comparing the reconstruction against the clean ground-truth spectrum.
+
+This Python environment runs locally on my PC and accepts inputs and
+parameter configurations in structured text formats (such as JSON or YAML),
+enabling the agent to iteratively inspect residuals and refine its model
+across the entire spectrum.
 
 ## 3. The agent's role
 
@@ -91,24 +96,29 @@ experimental data and the mathematical model.
 
 The agent will receive a numerical summary of the simulator's results
 (e.g., the residual error) and decide how to adjust the inputs for the
-next iteration. It can change two main things:
-1. The structural model: Deciding whether to use a Gaussian,
-   Lorentzian, or Voigt/Pseudo-Voigt function based on which one best
-   captures the physical shape of the specific peak.
-2. The initial numerical guesses: Center ($x_0$), Amplitude ($A > 0$),
-   Width ($\sigma$ or $\gamma > 0$), and the mixing fraction.
+next iteration. It can change three main things:
+1. Preprocessing parameters: Deciding whether and how aggressively to
+apply cosmic-ray despiking (e.g., adjusting detection thresholds or
+window sizes) when sharp residual outliers appear.
+2. The structural model: Deciding whether to use a Gaussian,
+Lorentzian, or Pseudo-Voigt function (and how many overlapping peak
+components are needed) to capture the physical shape of the spectrum.
+3. The initial numerical guesses: Center ($x_0$), Amplitude ($A > 0$),
+Width ($\sigma$ or $\gamma > 0$), and the mixing fraction.
 
-Could a simple script achieve this? A basic script could blindly try
-all three functions and pick the lowest error. However, if the initial
-guesses are far off, standard algorithms crash or produce physically
-meaningless results. The LLM agent contributes reasoning: if a fit
-fails, it can analyze the shape of the error and logically correct 
-the initial parameters to guide the algorithm toward the true physical shape.
+Could a simple script achieve this? A complex classical script could
+theoretically automate this, but hardcoding rules for every combination
+of noise, baselines, overlapping peaks etc. is tedious and fragile. A
+basic search over the three line shapes and many starting guesses also
+falls short because it tries parameters blindly. To verify that the LLM
+agent adds real value, I plan to directly compare its accuracy and number
+of iterations against a non-LLM baseline script that runs this multi-start
+search over all three line shapes.
 
-**One question I still need to answer:** Can the agent successfully
-manage to fit the entire Raman spectrum simultaneously with sufficient
-accuracy, or is it strictly necessary to isolate and fit the data
-peak by peak?
+**One question I still need to answer:** Can the agent reconstruct
+a full, distorted Raman spectrum more reliably by fitting the entire
+spectrum as a whole simultaneously, or by decomposing it into local
+peak regions and stitching the individual fits together?
 
 ## Explain your project to someone outside your field
 
