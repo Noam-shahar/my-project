@@ -20,6 +20,8 @@ Quick reference for the repository structure, Git status indicators, and common 
 | `tests/test_fitter.py` | Automated `pytest` unit tests verifying determinism, physical bounds, and fit convergence. |
 | `project-proposal.md` | Updated project proposal (aligned with `lmfit`, multi-peak reconstruction, and non-LLM baseline). |
 | `README.md` | Repository landing page. |
+| `src/raman_ground/loader.py` | Loads experimental `.txt` Raman spectra, subtracts backgrounds, crops CCD edges, and converts pixels to calibrated Raman shift ($\text{cm}^{-1}$). |
+| `src/raman_ground/plotting.py` | Standalone Matplotlib helper (separate from headless ground) for 3-model visual comparison and winning-fit + residuals plots (`plots/` is gitignored). |
 
 ## System Logic (End-to-End Flow)
 
@@ -60,6 +62,16 @@ Quick reference for the repository structure, Git status indicators, and common 
   - Cleaned all three real cosmic rays (`despiked_indices = [444, 445, 446, 825, 855, 856]`).
   - Fit converged cleanly (`r2 = 0.9947`, `rmse = 8.15`, `aic = 4313.1`; fitted centers at pixels `505.8` and `734.0`, widths `sigma ≈ 101–111`).
   - Minor remaining `top_residuals` (`+30` to `+50` at pixels `443, 447, 448`) correspond to the outer edges of the wide cosmic ray at `445` — visually confirmed in `data/fit_15000.png`.
+- **Status:** Resolved.
+  
+- ### Failure #2 — Unit Mismatch (Pixels vs. $\text{cm}^{-1}$) Breaking Convergence & Index Assertions
+- **Symptom:** After adding pixel-to-wavenumber calibration (`pixels_to_raman_shift`) to `loader.py`, `fit_spectrum` failed to converge on `15000.txt` (`r2 = 0.9344` instead of `> 0.99`) because `tests/test_fitter.py` still passed initial guesses in CCD pixels (`515.0`, `725.0`, `sigma = 60.0`) while the calibrated spectrum spanned `710–865 cm^-1`.
+- **Root cause & fix:** Updated initial peak guesses in `tests/test_fitter.py` to physical Raman shift units (`755.0` and `787.0 cm^-1`, `sigma = 9.0 cm^-1`), restoring clean convergence (`r2 > 0.994`).
+- **Status:** Resolved.
+
+### Failure #3 — Axis Reversal (`sort_ascending=True`) Inverting Spike Array Indices
+- **Symptom:** Because the spectrometer dispersion sign maps higher pixel indices to lower wavenumbers, sorting the calibrated x-axis ascending (`x[::-1]`, `y[::-1]`) inverted all 1D array indices (`i -> 1023 - i`), causing index-based assertions on real cosmic-ray spikes in `15000.txt` (`445`, `825`, `855`) to fail.
+- **Root cause & fix:** Mapped the expected despiked array indices in `tests/test_fitter.py` to their reversed positions (`578`, `198`, `168`) and verified that `despike_spectrum` still catches all three multi-pixel spikes cleanly.
 - **Status:** Resolved.
 
 ## Running Checklist
