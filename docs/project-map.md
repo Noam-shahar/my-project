@@ -10,15 +10,19 @@ Quick reference for the repository structure, Git status indicators, and common 
 | `pyproject.toml` | Project metadata and direct dependencies (`lmfit`, `numpy`, `pytest`, dev `matplotlib`). |
 | `uv.lock` | Exact locked versions of all dependencies for reproducible runs locally and in CI. |
 | `.python-version` | Pins the Python version used by the project. |
+| `AGENTS.md` | Agent environment rules, `uv` commands, glossary enforcement, and strict ground-truth guardrails (M3). |
+| `GLOSSARY.md` | Canonical domain glossary ("one word for one thing") with `_Avoid_` terms and disambiguation rules (M3). |
+| `.github/agents/remy.agent.md` | Primary spectroscopy chef agent configuration (`Remy`), scoped to the PRRA skill and isolated from ground truth. |
+| `skills/prra-raman-inspection/SKILL.md` | Written 4-step PRRA diagnostic skill for iterative Raman spectrum inspection and fitting (M3). |
 | `data/` | Experimental `CCl4` Raman spectroscopy pairs (7 peak files + matching `__` background files across Stokes and Anti-Stokes bands). |
-| `docs/spec.md` | Project specification (goals, non-goals, anti-goals, boundaries, and success criteria — due M3). |
+| `docs/spec.md` | Project specification (Goal, Non-goals, Anti-goals, Boundary, Constraints, and Success Criteria — M3). |
 | `docs/project-map.md` | This reference guide. |
 | `src/raman_ground/__init__.py` | Marks `raman_ground` as an importable Python package. |
 | `src/raman_ground/loader.py` | Loads experimental `.txt` Raman spectra, subtracts backgrounds, crops CCD edges, converts pixels to calibrated Raman shift ($\text{cm}^{-1}$), and discovers file pairs. |
 | `src/raman_ground/meshubash.py` | Deterministic perturbation module (*meshubash* = Hebrew for "distorted/corrupted"). Injects Gaussian noise, linear + quadratic fluorescence baseline drift, and 1-pixel or multi-pixel cosmic-ray spikes. |
-| `src/raman_ground/fitter.py` | Deterministic ground wrapping `lmfit`. Runs bidirectional despiking + physically constrained curve fitting and returns metrics and residual summaries. |
+| `src/raman_ground/fitter.py` | Deterministic ground wrapping `lmfit`. Runs bidirectional despiking + physically constrained curve fitting (`none`, `constant`, `linear`, centered `quadratic` baselines) and returns metrics and residual summaries. |
 | `src/raman_ground/plotting.py` | Standalone Matplotlib helper (separate from headless ground) for 3-model visual comparison and winning-fit + residuals plots (`plots/` is gitignored). |
-| `tests/test_fitter.py` | Automated `pytest` unit tests (11 passing) verifying determinism, physical bounds, multi-pixel despiking, and Pseudo-Voigt convergence. |
+| `tests/test_fitter.py` | Automated `pytest` unit tests (12 passing) verifying determinism, physical bounds, multi-pixel despiking, Pseudo-Voigt convergence, and centered quadratic baselines. |
 | `project-proposal.md` | Updated project proposal (aligned with `lmfit`, multi-peak reconstruction, and non-LLM baseline). |
 | `README.md` | Repository landing page. |
 
@@ -107,11 +111,11 @@ Quick reference for the repository structure, Git status indicators, and common 
 - [x] Add standalone `plotting.py` helper (separate from the headless ground) supporting both 3-model visual comparison and winning-fit + residuals figures
 - [x] Add centered `baseline="quadratic"` support to `fitter.py` and `plotting.py` (12/12 unit tests passing)
 
-### Immediate Priority — Milestone M3 Deliverables (Due Week 6 / This Weekend)
-- [ ] Write `docs/spec.md` (project specification: goals, non-goals, anti-goals, boundaries, input/output contracts, and success criteria)
-- [ ] Write `GLOSSARY.md` (domain glossary covering Raman spectroscopy, $\text{CCl}_4$ Fermi doublet, line shapes, cosmic-ray despiking, fit metrics, and PRRA loop)
-- [ ] Write `AGENTS.md` (agent environment instructions, `uv` commands, repository rules, and strict ground-truth isolation guardrails)
-- [ ] Write the diagnostic agent skill (PRRA spectrum inspection & iterative fitting protocol)
+### Milestone M3 Deliverables (Week 6)
+- [x] Write `docs/spec.md` (Goal, Non-goals, Anti-goals, Boundary, Constraints, and Success Criteria)
+- [x] Write `GLOSSARY.md` (canonical domain glossary with `_Avoid_` terms and disambiguation rules)
+- [x] Write `AGENTS.md` (agent environment instructions, `uv` commands, and strict ground-truth isolation guardrails)
+- [x] Write diagnostic agent skill (`skills/prra-raman-inspection/SKILL.md`) and primary agent definition (`.github/agents/remy.agent.md`)
 
 ### Benchmark, MCP Server & Agent Evaluation (Post-M3)
 - [ ] Build scenario generator (`src/raman_ground/scenarios.py`) saving corrupted inputs (`benchmark/inputs/`) separately from hidden ground-truth `info` logs (`benchmark/ground_truth/`), plus unit tests in `tests/test_scenarios.py`
