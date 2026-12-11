@@ -74,8 +74,8 @@ Quick reference for the repository structure, Git status indicators, and common 
 - [x] Write unit tests in `tests/test_fitter.py` (determinism, bounds rejection, convergence) and pass `uv run pytest`
 - [x] Update `project-proposal.md` to align with `lmfit`, multi-peak reconstruction, and non-LLM baseline
 - [x] Add pixel-to-wavenumber (`cm^-1`) calibration from lab formula into `loader.py`
-- [ ] Add remaining `CCl4` peak pairs from the cloud to `data/`
-- [ ] Add standalone `plotting.py` helper (separate from the headless ground) supporting both 3-model visual comparison (Gaussian vs. Lorentzian vs. Pseudo-Voigt) and winning-fit + residuals figures
+- [x] Add remaining `CCl4` peak pairs from the cloud to `data/`
+- [x] Add standalone `plotting.py` helper (separate from the headless ground) supporting both 3-model visual comparison (Gaussian vs. Lorentzian vs. Pseudo-Voigt) and winning-fit + residuals figures
 - [ ] Build scenario generator that saves corrupted inputs separately from hidden ground-truth `info` logs
 - [ ] Push branch and open Pull Request
 - [ ] Wrap ground in MCP server (`src/raman_ground/server.py`) with strict isolation from hidden answers
