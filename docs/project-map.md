@@ -89,8 +89,9 @@ Quick reference for the repository structure, Git status indicators, and common 
 - [x] Add pixel-to-wavenumber (`cm^-1`) calibration from lab formula into `loader.py`
 - [x] Add remaining `CCl4` peak pairs from the cloud to `data/`
 - [x] Add standalone `plotting.py` helper (separate from the headless ground) supporting both 3-model visual comparison (Gaussian vs. Lorentzian vs. Pseudo-Voigt) and winning-fit + residuals figures
-- [ ] Build scenario generator that saves corrupted inputs separately from hidden ground-truth `info` logs
-- [ ] Push branch and open Pull Request
+- [ ] Build scenario generator (`src/raman_ground/scenarios.py`) that saves corrupted inputs (`benchmark/inputs/`) separately from hidden ground-truth `info` logs (`benchmark/ground_truth/`)
+- [ ] Add unit tests in `tests/test_scenarios.py` verifying determinism and zero ground-truth leakage into agent inputs
+- [ ] Update `README.md` with quickstart commands, push branch, and open Pull Request
 - [ ] Wrap ground in MCP server (`src/raman_ground/server.py`) with strict isolation from hidden answers
 - [ ] Build non-LLM multi-start search baseline and local evaluator scoring agent fits against hidden `info` + clean reference spectra
 - [ ] M3 deliverables: `docs/spec.md`, `AGENTS.md`, `GLOSSARY.md`, and one written diagnostic skill (PRRA spectrum inspection protocol)
