@@ -90,13 +90,6 @@ Quick reference for the repository structure, Git status indicators, and common 
 
 ## Running Checklist
 
-- [x] Clone repo, open `my-project` in VS Code (WSL), create `feat/ground-simulator` branch
-- [x] Initialize `uv` environment (`lmfit`, `numpy`, `pytest`, dev `matplotlib`) and folder structure
-- [x] Add `.gitignore` for Python caches and `.venv`
-- [x] Add first real `CCl4` data pair (`15000.txt`, `15000__.txt`) and `loader.py`
-- [x] Implement and verify `meshubash.py`
-- [x] Commit `meshubash.py` and ## Running Checklist
-
 ### Completed Foundation (Ground Simulator)
 - [x] Clone repo, open `my-project` in VS Code (WSL), create `feat/ground-simulator` branch
 - [x] Initialize `uv` environment (`lmfit`, `numpy`, `pytest`, dev `matplotlib`) and folder structure
@@ -121,7 +114,7 @@ Quick reference for the repository structure, Git status indicators, and common 
 - [ ] Build scenario generator (`src/raman_ground/scenarios.py`) saving corrupted inputs (`benchmark/inputs/`) separately from hidden ground-truth `info` logs (`benchmark/ground_truth/`), plus unit tests in `tests/test_scenarios.py`
 - [ ] Update `README.md` with quickstart commands, push branch, and open Pull Request
 - [ ] Wrap ground in MCP server (`src/raman_ground/server.py`) with strict isolation from hidden answers
-- [ ] Build local evaluator (`src/raman_ground/evaluator.py`) and non-LLM multi-start baseline (`src/raman_ground/baseline.py`) comparing accuracy ($R^2$, clean-spectrum RMSE) and iteration count across Gaussian, Lorentzian, and Pseudo-Voigt
+- [ ] Build local evaluator (`src/raman_ground/evaluator.py`), critic agent configuration (`.github/agents/emile.agent.md`), and non-LLM multi-start baseline (`src/raman_ground/baseline.py`) comparing accuracy ($R^2$, clean-spectrum RMSE) and iteration count across Gaussian, Lorentzian, and Pseudo-Voigt
 - [ ] Run empirical comparison for the core research question (`Whole vs. Stitch` spectrum reconstruction) and log results for the final report
 
 ## VS Code Git Indicators
