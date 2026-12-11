@@ -110,12 +110,24 @@ Quick reference for the repository structure, Git status indicators, and common 
 - [x] Write `AGENTS.md` (agent environment instructions, `uv` commands, and strict ground-truth isolation guardrails)
 - [x] Write diagnostic agent skill (`skills/prra-raman-inspection/SKILL.md`) and primary agent definition (`.github/agents/remy.agent.md`)
 
-### Benchmark, MCP Server & Agent Evaluation (Post-M3)
-- [ ] Build scenario generator (`src/raman_ground/scenarios.py`) saving corrupted inputs (`benchmark/inputs/`) separately from hidden ground-truth `info` logs (`benchmark/ground_truth/`), plus unit tests in `tests/test_scenarios.py`
-- [ ] Update `README.md` with quickstart commands, push branch, and open Pull Request
-- [ ] Wrap ground in MCP server (`src/raman_ground/server.py`) with strict isolation from hidden answers
-- [ ] Build local evaluator (`src/raman_ground/evaluator.py`), critic agent configuration (`.github/agents/emile.agent.md`), and non-LLM multi-start baseline (`src/raman_ground/baseline.py`) comparing accuracy ($R^2$, clean-spectrum RMSE) and iteration count across Gaussian, Lorentzian, and Pseudo-Voigt
-- [ ] Run empirical comparison for the core research question (`Whole vs. Stitch` spectrum reconstruction) and log results for the final report
+### Milestone M2 & M4 — Scenarios, MCP Tool, Sandboxing & CI (Week 8)
+- [ ] Build scenario generator (`src/raman_ground/scenarios.py`) saving anonymized corrupted inputs (`benchmark/inputs/case_*.json`, containing only `x`, `y_corrupted`, and units) strictly separated from hidden ground-truth logs (`benchmark/ground_truth/case_*.json`), plus unit tests in `tests/test_scenarios.py`
+- [ ] Complete first agent-authored commit (`Remy` authoring `scenarios.py` / `test_scenarios.py`) to close Milestone M2
+- [ ] Wrap ground in MCP server (`src/raman_ground/server.py`) with path-traversal guards (`Path.resolve()` locked strictly inside `benchmark/inputs/`) and read-only sandbox restrictions for agent benchmark runs
+- [ ] Add specification-derived security & isolation tests (`tests/test_security.py`) verifying zero ground-truth metadata in `benchmark/inputs/`, rejection of out-of-scope paths, and physical bounds enforcement
+- [ ] Configure GitHub Actions CI workflow (`.github/workflows/ci.yml`) running `uv run pytest` automatically on every push/PR
+- [ ] Update `README.md` with quickstart commands, push `feat/ground-simulator`, and open Pull Request
+
+### Milestone M5 — Structured Logging, Fault Diagnosis & Initial Evaluation (Week 10)
+- [ ] Implement structured JSONL run logging (`runs/log.jsonl`) recording every PRRA `run` (inputs, tool arguments, metrics, `top_residuals`, and stopping state) plus declared human/critic intervention points
+- [ ] Run an induced-failure diagnostic test (diagnosing a planted failure strictly from `runs/log.jsonl` without inspecting code or ground truth)
+- [ ] Build local evaluator (`src/raman_ground/evaluator.py`), critic agent configuration (`.github/agents/emile.agent.md`), and non-LLM multi-start baseline (`src/raman_ground/baseline.py`) comparing accuracy ($R^2$, `clean_rmse`) and `run` count across `gaussian`, `lorentzian`, and `pseudo_voigt`
+- [ ] Execute first end-to-end evaluation run (`Remy` vs. non-LLM baseline)
+
+### Milestone M6 — Full Benchmark, Red-Team Exchange & Release (Week 12)
+- [ ] Run complete benchmark suite and log empirical comparison for the core research question (`whole fit` vs. `stitch fit` spectrum reconstruction)
+- [ ] Complete peer red-team exchange (test adversarial/edge-case spectra and verify sandbox/isolation resilience)
+- [ ] Produce canonical benchmark run, live demo, tagged release (`v1.0.0`), and final defence pack
 
 ## VS Code Git Indicators
 
