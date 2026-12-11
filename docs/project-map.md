@@ -75,6 +75,11 @@ Quick reference for the repository structure, Git status indicators, and common 
 - **Root cause & fix:** Mapped the expected despiked array indices in `tests/test_fitter.py` to their reversed positions (`578`, `198`, `168`) and verified that `despike_spectrum` still catches all three multi-pixel spikes cleanly.
 - **Status:** Resolved.
 
+- ### Failure #4 — Quadratic Baseline Curvature Breaking Blind Linear Fit (`15350.txt`)
+- **Symptom:** When testing `meshubash.py` with strong quadratic fluorescence drift (`baseline_quad = 0.05` across a `±75 cm^-1` window, adding `~280 counts` at the edges), a single `fit_spectrum` call with `baseline="linear"` degraded from `r2 > 0.99` down to `r2 = 0.9236` despite removing all multi-pixel cosmic spikes.
+- **Root cause & takeaway:** A straight-line baseline cannot absorb parabolic fluorescence curvature at the window edges, leaving systematic edge residuals. Moderate curvature (`baseline_quad = 0.008`, `~45 counts`) remains tractable under linear baseline (`r2 > 0.985`), whereas steep curvature serves as a realistic hard benchmark scenario requiring iterative agent diagnosis (or quadratic baseline support).
+- **Status:** Documented (validated in `test_meshubash_multipixel_spikes_and_quadratic_baseline`).
+
 ## Running Checklist
 
 - [x] Clone repo, open `my-project` in VS Code (WSL), create `feat/ground-simulator` branch
