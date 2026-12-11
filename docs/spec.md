@@ -1,12 +1,12 @@
 # Specification: Agentic Raman Spectrum Reconstruction (`raman_ground`)
 
 ## 1. Goal
-Reconstruct distorted experimental $\text{CCl}_4$ Raman spectra (affected by stochastic detector noise, linear or curved fluorescence baselines, overlapping bands such as the Fermi resonance doublet near $762$ and $790\,\text{cm}^{-1}$, and single- or multi-pixel cosmic-ray spikes) through an iterative **Propose → Run → Read → Adjust (PRRA)** agentic loop that outperforms a non-LLM multi-start search baseline in clean-spectrum reconstruction accuracy and evaluation efficiency.
+Reconstruct experimental $\text{CCl}_4$ Raman spectra—containing both isolated bands and overlapping peaks (such as the Fermi resonance doublet near $762$ and $790\,\text{cm}^{-1}$) corrupted by random detector noise, linear or curved fluorescence baselines, and single- or multi-pixel cosmic-ray spikes—through an iterative **Propose → Run → Read → Adjust (PRRA)** agentic loop that outperforms a non-LLM multi-start search baseline in clean-spectrum accuracy and evaluation efficiency.
 
 ## 2. Non-Goals
-- **Direct Numerical Computation by the LLM:** The model will not compute curve fits, Jacobian updates, residuals, or statistical metrics in text; all numerical optimization is delegated exclusively to the deterministic `lmfit` ground.
-- **General-Purpose Spectroscopy Software:** The system is scoped to calibrated $\text{CCl}_4$ Raman bands (`data/`) and does not aim to replace commercial multi-compound spectral libraries or instrument control suites.
-- **Automated Hardware / Spectrometer Acquisition:** The loop operates strictly offline on calibrated `.txt` spectra and perturbed benchmark scenarios, with no live CCD hardware integration.
+- **Direct Numerical Computation by the LLM:** The model will not compute curve fits, residuals, or statistical metrics in text; all numerical optimization is delegated exclusively to the deterministic `lmfit`-based ground (`fitter.py`).
+- **General-Purpose Spectroscopy Software:** The system is scoped to calibrated $\text{CCl}_4$ Raman bands (`data/`) and does not aim to replace commercial multi-compound spectral libraries.
+- **Live Instrument Control:** The loop runs strictly offline on recorded `.txt` laboratory measurements and perturbed benchmark files, without controlling spectrometer hardware in real time.
 
 ## 3. Anti-Goals
 Even if the code executes cleanly and produces high $R^2$ values, the project is considered a failure if any of the following occur:
