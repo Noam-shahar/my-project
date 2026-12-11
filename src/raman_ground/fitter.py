@@ -2,6 +2,7 @@
 
 from typing import Any
 import numpy as np
+from lmfit import Model
 from lmfit.models import (
     ConstantModel,
     GaussianModel,
@@ -48,6 +49,9 @@ def despike_spectrum(
 
     return y_clean, spike_indices
 
+def _centered_quadratic(x: np.ndarray, c0: float = 0.0, c1: float = 0.0, c2: float = 0.0, x_mid: float = 0.0) -> np.ndarray:
+    dx = x - x_mid
+    return c0 + c1 * dx + c2 * (dx ** 2)
 
 def fit_spectrum(
     x: np.ndarray,
@@ -60,7 +64,7 @@ def fit_spectrum(
     """Fit a composite Raman model with strict physical bounds and residual diagnostics."""
     if not peaks:
         raise ValueError("At least one peak must be specified.")
-    if baseline not in ("none", "constant", "linear"):
+    if baseline not in ("none", "constant", "linear", "quadratic"):
         raise ValueError(f"Unsupported baseline type: {baseline}")
 
     # 1. Optional cosmic-ray removal (agent decides whether and how aggressively to run it)
@@ -110,12 +114,19 @@ def fit_spectrum(
 
     if baseline == "constant":
         bg = ConstantModel(prefix="bg_")
-        model = model + bg
         params.update(bg.make_params(c=float(np.median(y_work))))
+        model = bg if model is None else model + bg
     elif baseline == "linear":
         bg = LinearModel(prefix="bg_")
-        model = model + bg
         params.update(bg.make_params(slope=0.0, intercept=float(np.median(y_work))))
+        model = bg if model is None else model + bg
+    elif baseline == "quadratic":
+        bg = Model(_centered_quadratic, prefix="bg_")
+        bg.set_param_hint("x_mid", value=float(np.mean(x)), vary=False)
+        params.update(bg.make_params(c0=float(np.median(y_work)), c1=0.0, c2=0.0))
+        model = bg if model is None else model + bg
+    elif baseline != "none":
+        raise ValueError(f"Unsupported baseline type: {baseline}")
 
     # 3. Run deterministic fit
     result = model.fit(y_work, params, x=x)

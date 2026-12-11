@@ -167,4 +167,28 @@ def test_meshubash_multipixel_spikes_and_quadratic_baseline():
     res = fit_spectrum(x, y_corr1, guess, baseline="linear", despike_threshold=6.0)
     assert res["success"] is True
     assert res["r2"] > 0.985
-    assert 455.0 < res["fitted_params"]["p0_center"] < 463.0        
+    assert 455.0 < res["fitted_params"]["p0_center"] < 463.0
+def test_quadratic_baseline_recovers_steep_fluorescence_drift():
+    from raman_ground.meshubash import corrupt_spectrum
+
+    x, y = load_and_subtract("data/15350.txt", "data/15350__.txt", edge_crop=120)
+    y_corr, _ = corrupt_spectrum(
+        x,
+        y,
+        seed=101,
+        noise_std=12.0,
+        baseline_slope=0.4,
+        baseline_quad=0.05,
+        n_spikes=2,
+        spike_height=1500.0,
+        spike_width=3,
+    )
+
+    guess = [{"type": "pseudo_voigt", "center": 459.0, "amplitude": 20000.0, "sigma": 6.0, "fraction": 0.5}]
+    res_lin = fit_spectrum(x, y_corr, guess, baseline="linear", despike_threshold=6.0)
+    res_quad = fit_spectrum(x, y_corr, guess, baseline="quadratic", despike_threshold=6.0)
+
+    assert res_lin["r2"] < 0.94
+    assert res_quad["success"] is True
+    assert res_quad["r2"] > 0.985
+    assert res_quad["aic"] < res_lin["aic"]

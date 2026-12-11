@@ -8,7 +8,7 @@ import matplotlib
 matplotlib.use("Agg")  # Safe non-interactive backend for WSL / headless runs
 import matplotlib.pyplot as plt
 import numpy as np
-from lmfit.models import ConstantModel, LinearModel
+from lmfit.models import ConstantModel, LinearModel, PolynomialModel
 
 from raman_ground.fitter import PEAK_MODELS, despike_spectrum, fit_spectrum
 
@@ -56,6 +56,14 @@ def evaluate_fitted_curve(
         bg_params = bg.make_params(
             slope=fitted_params.get("bg_slope", 0.0),
             intercept=fitted_params.get("bg_intercept", 0.0),
+        )
+        total += bg.eval(params=bg_params, x=x_arr)
+    elif baseline == "quadratic":
+        dx = x_arr - fitted_params.get("bg_x_mid", float(np.mean(x_arr)))
+        total += (
+            fitted_params.get("bg_c0", 0.0)
+            + fitted_params.get("bg_c1", 0.0) * dx
+            + fitted_params.get("bg_c2", 0.0) * (dx ** 2)
         )
         total += bg.eval(params=bg_params, x=x_arr)
 
