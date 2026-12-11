@@ -64,7 +64,7 @@ Quick reference for the repository structure, Git status indicators, and common 
 - **Post-calibration note:** Once `loader.py` converted the x-axis to Raman shift (`cm^-1`) and sorted ascending, the same doublet centers sit at `≈ 755` and `787 cm^-1` (`sigma ≈ 9 cm^-1`), with the three real cosmic rays at reversed indices `578`, `198`, and `168` (see Failure #2 and #3).
 - **Status:** Resolved.
   
-- ### Failure #2 — Unit Mismatch (Pixels vs. $\text{cm}^{-1}$) Breaking Convergence & Index Assertions
+### Failure #2 — Unit Mismatch (Pixels vs. $\text{cm}^{-1}$) Breaking Convergence & Index Assertions
 - **Symptom:** After adding pixel-to-wavenumber calibration (`pixels_to_raman_shift`) to `loader.py`, `fit_spectrum` failed to converge on `15000.txt` (`r2 = 0.9344` instead of `> 0.99`) because `tests/test_fitter.py` still passed initial guesses in CCD pixels (`515.0`, `725.0`, `sigma = 60.0`) while the calibrated spectrum spanned `710–865 cm^-1`.
 - **Root cause & fix:** Updated initial peak guesses in `tests/test_fitter.py` to physical Raman shift units (`755.0` and `787.0 cm^-1`, `sigma = 9.0 cm^-1`), restoring clean convergence (`r2 > 0.994`).
 - **Status:** Resolved.
@@ -74,10 +74,15 @@ Quick reference for the repository structure, Git status indicators, and common 
 - **Root cause & fix:** Mapped the expected despiked array indices in `tests/test_fitter.py` to their reversed positions (`578`, `198`, `168`) and verified that `despike_spectrum` still catches all three multi-pixel spikes cleanly.
 - **Status:** Resolved.
 
-- ### Failure #4 — Quadratic Baseline Curvature Breaking Blind Linear Fit (`15350.txt`)
+### Failure #4 — Quadratic Baseline Curvature Breaking Blind Linear Fit (`15350.txt`)
 - **Symptom:** When testing `meshubash.py` with strong quadratic fluorescence drift (`baseline_quad = 0.05` across a `±75 cm^-1` window, adding `~280 counts` at the edges), a single `fit_spectrum` call with `baseline="linear"` degraded from `r2 > 0.99` down to `r2 = 0.9236` despite removing all multi-pixel cosmic spikes.
 - **Root cause & takeaway:** A straight-line baseline cannot absorb parabolic fluorescence curvature at the window edges, leaving systematic edge residuals. Moderate curvature (`baseline_quad = 0.008`, `~45 counts`) remains tractable under linear baseline (`r2 > 0.985`), whereas steep curvature serves as a realistic hard benchmark scenario requiring iterative agent diagnosis (or quadratic baseline support).
 - **Status:** Documented (validated in `test_meshubash_multipixel_spikes_and_quadratic_baseline`).
+
+### Failure #5 — Numerical Collinearity in Uncentered Quadratic Baseline (`PolynomialModel`)
+- **Symptom:** After adding `baseline="quadratic"` using `lmfit`'s built-in `PolynomialModel(degree=2)`, `fit_spectrum` failed to converge (`success = False`) on calibrated wavenumbers (`x ≈ 378–497 cm^-1`) despite valid initial guesses.
+- **Root cause & fix:** Evaluating $c_0 + c_1 x + c_2 x^2$ on uncentered wavenumbers creates severe numerical collinearity ($x^2 \sim 2 \times 10^5$) in the Levenberg–Marquardt Jacobian. Replaced it with a centered quadratic baseline $c_0 + c_1(x - x_{\text{mid}}) + c_2(x - x_{\text{mid}})^2$ (`x_mid = np.mean(x)`, fixed via `vary=False`), restoring immediate convergence (`r2 = 0.9855 > 0.94` linear baseline).
+- **Status:** Resolved.
 
 ## Running Checklist
 
