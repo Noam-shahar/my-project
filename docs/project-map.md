@@ -91,20 +91,34 @@ Quick reference for the repository structure, Git status indicators, and common 
 - [x] Add `.gitignore` for Python caches and `.venv`
 - [x] Add first real `CCl4` data pair (`15000.txt`, `15000__.txt`) and `loader.py`
 - [x] Implement and verify `meshubash.py`
-- [x] Commit `meshubash.py` and updated `docs/project-map.md`
+- [x] Commit `meshubash.py` and ## Running Checklist
+
+### Completed Foundation (Ground Simulator)
+- [x] Clone repo, open `my-project` in VS Code (WSL), create `feat/ground-simulator` branch
+- [x] Initialize `uv` environment (`lmfit`, `numpy`, `pytest`, dev `matplotlib`) and folder structure
+- [x] Add `.gitignore` for Python caches and `.venv`
+- [x] Add first real `CCl4` data pair (`15000.txt`, `15000__.txt`) and `loader.py`
+- [x] Implement and verify `meshubash.py` (Gaussian noise, linear & quadratic baseline drift, 1-pixel & multi-pixel cosmic-ray spikes)
 - [x] Implement and verify `fitter.py` (`lmfit` + widened bidirectional despiking + physical bounds + `top_residuals`)
 - [x] Write unit tests in `tests/test_fitter.py` (determinism, bounds rejection, convergence) and pass `uv run pytest`
 - [x] Update `project-proposal.md` to align with `lmfit`, multi-peak reconstruction, and non-LLM baseline
-- [x] Add pixel-to-wavenumber (`cm^-1`) calibration from lab formula into `loader.py`
+- [x] Add pixel-to-wavenumber (`cm^-1`) calibration from lab formula and pair discovery into `loader.py`
 - [x] Add remaining `CCl4` peak pairs from the cloud to `data/`
-- [x] Add standalone `plotting.py` helper (separate from the headless ground) supporting both 3-model visual comparison (Gaussian vs. Lorentzian vs. Pseudo-Voigt) and winning-fit + residuals figures
-- [ ] Add optional `baseline="quadratic"` (`PolynomialModel(degree=2)`) support to `fitter.py` and `plotting.py` so the agent can resolve curved fluorescence drift diagnosed via edge residuals
-- [ ] Build scenario generator (`src/raman_ground/scenarios.py`) that saves corrupted inputs (`benchmark/inputs/`) separately from hidden ground-truth `info` logs (`benchmark/ground_truth/`)
-- [ ] Add unit tests in `tests/test_scenarios.py` verifying determinism and zero ground-truth leakage into agent inputs
+- [x] Add standalone `plotting.py` helper (separate from the headless ground) supporting both 3-model visual comparison and winning-fit + residuals figures
+- [x] Add centered `baseline="quadratic"` support to `fitter.py` and `plotting.py` (12/12 unit tests passing)
+
+### Immediate Priority — Milestone M3 Deliverables (Due Week 6 / This Weekend)
+- [ ] Write `docs/spec.md` (project specification: goals, non-goals, anti-goals, boundaries, input/output contracts, and success criteria)
+- [ ] Write `GLOSSARY.md` (domain glossary covering Raman spectroscopy, $\text{CCl}_4$ Fermi doublet, line shapes, cosmic-ray despiking, fit metrics, and PRRA loop)
+- [ ] Write `AGENTS.md` (agent environment instructions, `uv` commands, repository rules, and strict ground-truth isolation guardrails)
+- [ ] Write the diagnostic agent skill (PRRA spectrum inspection & iterative fitting protocol)
+
+### Benchmark, MCP Server & Agent Evaluation (Post-M3)
+- [ ] Build scenario generator (`src/raman_ground/scenarios.py`) saving corrupted inputs (`benchmark/inputs/`) separately from hidden ground-truth `info` logs (`benchmark/ground_truth/`), plus unit tests in `tests/test_scenarios.py`
 - [ ] Update `README.md` with quickstart commands, push branch, and open Pull Request
 - [ ] Wrap ground in MCP server (`src/raman_ground/server.py`) with strict isolation from hidden answers
-- [ ] Build non-LLM multi-start search baseline and local evaluator scoring agent fits against hidden `info` + clean reference spectra
-- [ ] M3 deliverables: `docs/spec.md`, `AGENTS.md`, `GLOSSARY.md`, and one written diagnostic skill (PRRA spectrum inspection protocol)
+- [ ] Build local evaluator (`src/raman_ground/evaluator.py`) and non-LLM multi-start baseline (`src/raman_ground/baseline.py`) comparing accuracy ($R^2$, clean-spectrum RMSE) and iteration count across Gaussian, Lorentzian, and Pseudo-Voigt
+- [ ] Run empirical comparison for the core research question (`Whole vs. Stitch` spectrum reconstruction) and log results for the final report
 
 ## VS Code Git Indicators
 
