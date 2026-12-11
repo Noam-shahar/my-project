@@ -62,6 +62,7 @@ Quick reference for the repository structure, Git status indicators, and common 
   - Cleaned all three real cosmic rays (`despiked_indices = [444, 445, 446, 825, 855, 856]`).
   - Fit converged cleanly (`r2 = 0.9947`, `rmse = 8.15`, `aic = 4313.1`; fitted centers at pixels `505.8` and `734.0`, widths `sigma ≈ 101–111`).
   - Minor remaining `top_residuals` (`+30` to `+50` at pixels `443, 447, 448`) correspond to the outer edges of the wide cosmic ray at `445` — visually confirmed in `data/fit_15000.png`.
+- **Post-calibration note:** Once `loader.py` converted the x-axis to Raman shift (`cm^-1`) and sorted ascending, the same doublet centers sit at `≈ 755` and `787 cm^-1` (`sigma ≈ 9 cm^-1`), with the three real cosmic rays at reversed indices `578`, `198`, and `168` (see Failure #2 and #3).
 - **Status:** Resolved.
   
 - ### Failure #2 — Unit Mismatch (Pixels vs. $\text{cm}^{-1}$) Breaking Convergence & Index Assertions
