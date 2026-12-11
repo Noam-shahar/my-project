@@ -78,7 +78,7 @@ def test_end_to_end_meshubash_then_fitter():
     assert res1["r2"] > 0.90
     assert 558 in res1["despiked_indices"]
     assert 718 in res1["despiked_indices"]
-    
+
 def test_pseudo_voigt_outperforms_lorentzian_on_real_ccl4_data():
     x, y = load_and_subtract("data/15000.txt", "data/15000__.txt", edge_crop=120)
     lor_guess = [
@@ -128,3 +128,43 @@ def test_end_to_end_plotting_with_winning_pseudo_voigt(tmp_path):
 
     assert comp_path.exists() and comp_path.stat().st_size > 0
     assert win_path.exists() and win_path.stat().st_size > 0
+
+def test_meshubash_multipixel_spikes_and_quadratic_baseline():
+    from raman_ground.meshubash import corrupt_spectrum
+
+    x, y = load_and_subtract("data/15350.txt", "data/15350__.txt", edge_crop=120)
+    y_corr1, info1 = corrupt_spectrum(
+        x,
+        y,
+        seed=101,
+        noise_std=12.0,
+        baseline_slope=0.4,
+        baseline_quad=0.008,
+        n_spikes=2,
+        spike_height=1500.0,
+        spike_width=3,
+    )
+    y_corr2, info2 = corrupt_spectrum(
+        x,
+        y,
+        seed=101,
+        noise_std=12.0,
+        baseline_slope=0.4,
+        baseline_quad=0.008,
+        n_spikes=2,
+        spike_height=1500.0,
+        spike_width=3,
+    )
+
+    assert np.array_equal(y_corr1, y_corr2)
+    assert info1 == info2
+    assert info1["spike_width"] == 3
+    assert len(info1["spike_indices"]) == 6  # 2 spikes * width 3
+    assert info1["baseline_quad"] == 0.008
+
+    # Verify fitter + despiker recovers the symmetric stretch peak (~459 cm^-1)
+    guess = [{"type": "pseudo_voigt", "center": 459.0, "amplitude": 20000.0, "sigma": 6.0, "fraction": 0.5}]
+    res = fit_spectrum(x, y_corr1, guess, baseline="linear", despike_threshold=6.0)
+    assert res["success"] is True
+    assert res["r2"] > 0.985
+    assert 455.0 < res["fitted_params"]["p0_center"] < 463.0        
