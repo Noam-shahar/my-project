@@ -78,3 +78,53 @@ def test_end_to_end_meshubash_then_fitter():
     assert res1["r2"] > 0.90
     assert 558 in res1["despiked_indices"]
     assert 718 in res1["despiked_indices"]
+    
+def test_pseudo_voigt_outperforms_lorentzian_on_real_ccl4_data():
+    x, y = load_and_subtract("data/15000.txt", "data/15000__.txt", edge_crop=120)
+    lor_guess = [
+        {"type": "lorentzian", "center": 787.0, "amplitude": 7600.0, "sigma": 9.0},
+        {"type": "lorentzian", "center": 755.0, "amplitude": 7600.0, "sigma": 9.0},
+    ]
+    pv_guess = [
+        {"type": "pseudo_voigt", "center": 787.0, "amplitude": 7600.0, "sigma": 9.0, "fraction": 0.5},
+        {"type": "pseudo_voigt", "center": 755.0, "amplitude": 7600.0, "sigma": 9.0, "fraction": 0.5},
+    ]
+    res_lor = fit_spectrum(x, y, lor_guess, despike_threshold=6.0)
+    res_pv = fit_spectrum(x, y, pv_guess, despike_threshold=6.0)
+
+    assert res_pv["success"] is True
+    assert res_pv["r2"] > 0.994
+    assert res_pv["aic"] < res_lor["aic"]
+
+
+def test_end_to_end_plotting_with_winning_pseudo_voigt(tmp_path):
+    from raman_ground.plotting import plot_model_comparison, plot_winning_fit
+
+    x, y = load_and_subtract("data/15000.txt", "data/15000__.txt", edge_crop=120)
+    base_guess = [
+        {"type": "pseudo_voigt", "center": 787.0, "amplitude": 7600.0, "sigma": 9.0, "fraction": 0.5},
+        {"type": "pseudo_voigt", "center": 755.0, "amplitude": 7600.0, "sigma": 9.0, "fraction": 0.5},
+    ]
+
+    comp_path = tmp_path / "comparison.png"
+    win_path = tmp_path / "winning.png"
+
+    results = plot_model_comparison(x, y, base_guess, save_path=comp_path)
+    best_model = min(results, key=lambda m: results[m]["aic"])
+    assert best_model == "pseudo_voigt"
+
+    winning_peaks = [
+        {**p, "type": best_model, **({"fraction": 0.5} if best_model == "pseudo_voigt" else {})}
+        for p in base_guess
+    ]
+    plot_winning_fit(
+        x,
+        y,
+        winning_peaks,
+        results[best_model],
+        title=f"Winning Fit ({best_model})",
+        save_path=win_path,
+    )
+
+    assert comp_path.exists() and comp_path.stat().st_size > 0
+    assert win_path.exists() and win_path.stat().st_size > 0
