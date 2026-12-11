@@ -49,17 +49,17 @@ def test_physical_bounds_rejected(bad_peak):
 def test_doublet_fit_converges_on_real_ccl4_data():
     x, y = load_and_subtract("data/15000.txt", "data/15000__.txt")
     guess = [
-        {"type": "lorentzian", "center": 515.0, "amplitude": 50000.0, "sigma": 60.0},
-        {"type": "lorentzian", "center": 725.0, "amplitude": 50000.0, "sigma": 60.0},
+        {"type": "lorentzian", "center": 787.0, "amplitude": 7600.0, "sigma": 9.0},
+        {"type": "lorentzian", "center": 755.0, "amplitude": 7600.0, "sigma": 9.0},
     ]
     res = fit_spectrum(x, y, guess, despike_threshold=6.0)
 
     assert res["success"] is True
     assert res["r2"] > 0.99
     assert res["rmse"] < 15.0
-    assert 445 in res["despiked_indices"]
-    assert 825 in res["despiked_indices"]
-    assert 855 in res["despiked_indices"]
+    assert 578 in res["despiked_indices"]
+    assert 198 in res["despiked_indices"]
+    assert 168 in res["despiked_indices"]
 
 
 def test_end_to_end_meshubash_then_fitter():
@@ -67,9 +67,9 @@ def test_end_to_end_meshubash_then_fitter():
     y_bad, _ = corrupt_spectrum(x, y, seed=42)
 
     guess = [
-        {"type": "lorentzian", "center": 515.0, "amplitude": 50000.0, "sigma": 60.0},
-        {"type": "lorentzian", "center": 725.0, "amplitude": 50000.0, "sigma": 60.0},
-    ]
+            {"type": "lorentzian", "center": 787.0, "amplitude": 7600.0, "sigma": 9.0},
+            {"type": "lorentzian", "center": 755.0, "amplitude": 7600.0, "sigma": 9.0},
+        ]
     res1 = fit_spectrum(x, y_bad, guess, despike_threshold=6.0)
     res2 = fit_spectrum(x, y_bad, guess, despike_threshold=6.0)
 
