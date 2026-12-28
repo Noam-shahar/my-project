@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "raman-ground": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "--quiet", "python", "-m", "raman_ground.server"]
+    }
+  }
+}
