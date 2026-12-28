@@ -33,6 +33,12 @@ Quick reference for the repository structure, Git status indicators, and common 
 | `benchmark/inputs/` | Anonymized corrupted inputs (`case_01.json`–`case_05.json`) exposed to Remy during evaluation. |
 | `benchmark/ground_truth/` | Hidden clean spectra and `info` logs (**gitignored, sandbox `Denied`, hook-blocked**). |
 | `plots/` | Local inspection figures (including `scenarios_overview.png` and archived `15000` preview/fit PNGs moved out of `data/`). **Ignored by Git.** |
+| `src/raman_ground/server.py` | Local stdio MCP server (`raman-ground`, `mcp>=2.3,<3`) exposing `list_cases`, `inspect_spectrum`, and `fit_case` with `Path.resolve()` guards, `regional_residuals`, `limits`, and `runs/calls.jsonl` logging. |
+| `.mcp.json` | Copilot CLI stdio configuration connecting `raman-ground`. |
+| `tests/boundary/test_server.py` | Locked TDD boundary tests verifying MCP menu, outputs, error payloads, call logging, and traversal blocking. |
+| `tests/test_security.py` | Specification-derived isolation, zero-leakage, symlink/traversal, headless-import, and physical-bounds tests (`51/51` total suite). |
+| `.github/workflows/ci.yml` | GitHub Actions CI running `flake8 --select=E9,F63,F7,F82 src tests` and `uv run pytest -v` on push and PR. |
+| `docs/quickstart.md` | Setup, test, and sandboxed `Remy` MCP launch commands (keeping `README.md` focused on the project intro). |
 
 ## System Logic (End-to-End Flow)
 
@@ -136,11 +142,11 @@ Quick reference for the repository structure, Git status indicators, and common 
 - [x] Small hygiene/doc fixes: align `.github/skills/prra-raman-inspection/SKILL.md` line 13 (`half_window` -> `despike_half_window`), add `benchmark/ground_truth/` (and later `runs/`) to `.gitignore`, and record `docs/disclosure.md`
 - [x] Build scenario generator (`src/raman_ground/scenarios.py`) saving anonymized corrupted inputs (`benchmark/inputs/case_*.json`, containing only `x`, `y_corrupted`, and units) strictly separated from hidden ground-truth logs (`benchmark/ground_truth/case_*.json`), using TDD: commit `tests/test_scenarios.py` (Red) first, then implement `scenarios.py` (Green)
 - [x] Complete first agent-authored commit (`Copilot CLI` under sandbox + hooks authoring `scenarios.py`, keeping `Remy` strictly a spectrum solver) to close Milestone M2
-- [ ] Wrap ground in MCP server (`src/raman_ground/server.py`, using `mcp>=2.3,<3` and `from mcp.server import MCPServer` — NOT `FastMCP`), load inputs by `case_id` with path-traversal guards (`Path.resolve()` locked inside `benchmark/inputs/`), return compact regional residual/spectrum summaries alongside `top_residuals` (so `Remy` is not blinded by 3 adjacent pixels), log every tool call to `runs/calls.jsonl`, add `.mcp.json`, and run `Remy` via strict flags (`--sandbox`, `--autopilot`, `--deny-tool='shell'`, `--deny-tool='write'`, `--disable-builtin-mcps`)
-- [ ] Align `docs/spec.md` Boundary table (`fit_rmse`, `despike_half_window`, omit `redchi`/`index`) with `fitter.py`, update `.github/agents/remy.agent.md` to reference the MCP server instead of direct `loader.py`/`fitter.py` calls, and clean `pyproject.toml` `uv init` leftovers
-- [ ] Add specification-derived boundary/security tests (`tests/boundary/test_server.py`, `tests/test_security.py`) verifying zero ground-truth metadata in `benchmark/inputs/`, rejection of out-of-scope paths, and physical bounds enforcement
-- [ ] Configure GitHub Actions CI workflow (`.github/workflows/ci.yml`) running `uv run pytest` (and lint) automatically on every push/PR
-- [ ] Update `README.md` with quickstart commands, push `feat/ground-simulator`, and open first Pull Request (also closing the remaining M1 PR deliverable)
+- [x] Wrap ground in MCP server (`src/raman_ground/server.py`, using `mcp>=2.3,<3` and `from mcp.server import MCPServer` — NOT `FastMCP`), load inputs by `case_id` with path-traversal guards (`Path.resolve()` locked inside `benchmark/inputs/`), return compact regional residual/spectrum summaries alongside `top_residuals` (so `Remy` is not blinded by 3 adjacent pixels), log every tool call to `runs/calls.jsonl`, add `.mcp.json`, and run `Remy` via strict flags (`--sandbox`, `--autopilot`, `--deny-tool='shell'`, `--deny-tool='write'`, `--disable-builtin-mcps`)
+- [x] Align `docs/spec.md` Boundary table (`fit_rmse`, `despike_half_window`, omit `redchi`/`index`) with `fitter.py`, update `.github/agents/remy.agent.md` to reference the MCP server instead of direct `loader.py`/`fitter.py` calls, and clean `pyproject.toml` `uv init` leftovers
+- [x] Add specification-derived boundary/security tests (`tests/boundary/test_server.py`, `tests/test_security.py`) verifying zero ground-truth metadata in `benchmark/inputs/`, rejection of out-of-scope paths, and physical bounds enforcement
+- [x] Configure GitHub Actions CI workflow (`.github/workflows/ci.yml`) running `uv run pytest` (and lint) automatically on every push/PR
+- [x] Add `docs/quickstart.md` (preserving `README.md`), push `feat/ground-simulator`, and open first Pull Request (also closing the remaining M1 PR deliverable)
 
 ### Milestone M5 — Structured Logging, Fault Diagnosis & Initial Evaluation (Week 10)
 - [ ] Implement structured JSONL run logging (`runs/log.jsonl`) recording every PRRA `run` (inputs, tool arguments, metrics, `top_residuals`, and stopping state) plus declared human/critic intervention points
