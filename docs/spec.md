@@ -18,14 +18,15 @@ Even if the code executes cleanly and produces high $R^2$ values, the project is
 ## 4. Boundary (Model Reasoning vs. Ground Computation)
 
 | Responsibility | Owner | Concrete Scope |
-| :--- | :--- | :--- |
-| **Spectral Diagnosis & Hypothesis** | **LLM Agent** | Inspects calibrated $(x, y_{\text{corrupted}})$ arrays and `top_residuals`; identifies overlapping peaks, cosmic-ray artifacts, and baseline curvature. |
-| **Model & Tool Selection** | **LLM Agent** | Chooses peak count, line shapes (`gaussian`, `lorentzian`, `pseudo_voigt`), initial guesses (`center`, `amplitude`, `sigma`, `fraction`), baseline degree (`none`, `constant`, `linear`, `quadratic`), and `despike_threshold`. |
-| **Iteration & Strategy Control** | **LLM Agent** | Decides when to refine parameters, switch models, decompose windows (`Whole` vs. `Stitch`), or stop iterating. |
-| **Signal Preprocessing & Optimization** | **Ground (`fitter.py`)** | Executes deterministic bidirectional median despiking (`half_window=7`), constructs `lmfit` composite models, and runs Levenberg–Marquardt optimization. |
-| **Physical Bounds & Conditioning** | **Ground (`fitter.py`)** | Enforces strict bounds (`amplitude > 0`, `sigma > 0`, `0 <= fraction <= 1`) and centered quadratic baseline conditioning (`x_mid` fixed). |
-| **Metrics & Residual Diagnostics** | **Ground (`fitter.py`)** | Computes exact `rmse`, `r2`, `aic`, `redchi`, `despiked_indices`, and `top_residuals` (`index`, `x`, `residual`). |
-| **Benchmark Isolation & Scoring** | **Evaluator (`evaluator.py`)** | Compares final agent reconstructions against hidden `benchmark/ground_truth/` clean spectra; never exposed to the agent. |
+| --- | --- | --- |
+| **Spectral Diagnosis & Hypothesis** | **LLM Agent (`Remy`)** | Calls `list_cases` and `inspect_spectrum` to read binned profiles of $(x, y_{\text{corrupted}})$, and inspects `top_residuals` + `regional_residuals` to spot overlapping peaks, cosmic-ray artifacts, and baseline curvature. |
+| **Model & Tool Selection** | **LLM Agent (`Remy`)** | Chooses peak count, line shapes (`gaussian`, `lorentzian`, `pseudo_voigt`), initial guesses (`center`, `amplitude`, `sigma`, `fraction`), baseline degree (`none`, `constant`, `linear`, `quadratic`), `despike_threshold`, and `despike_half_window`. |
+| **Iteration & Strategy Control** | **LLM Agent (`Remy`)** | Runs the PRRA loop via `fit_case`, deciding when to refine parameters, switch models, decompose windows (Whole vs. Stitch), or stop iterating. |
+| **MCP Tool Boundary & Logging** | **MCP Server (`server.py`)** | Exposes `list_cases`, `inspect_spectrum`, and `fit_case` over stdio (`raman-ground`), locks `case_id` paths strictly inside `benchmark/inputs/` via `Path.resolve()`, returns physical `limits` and `regional_residuals`, and logs every call to `runs/calls.jsonl`. |
+| **Signal Preprocessing & Optimization** | **Ground (`fitter.py`)** | Executes deterministic bidirectional local-median despiking (`despike_threshold`, `despike_half_window`), builds `lmfit` composite models, and runs Levenberg–Marquardt optimization. |
+| **Physical Bounds & Conditioning** | **Ground (`fitter.py`)** | Enforces strict bounds (`amplitude > 0`, `sigma > 0`, `0 <= fraction <= 1`, `center` within `x_range`) and centered quadratic baseline conditioning (`x_mid` fixed). |
+| **Metrics & Residual Diagnostics** | **Ground (`fitter.py`)** | Computes exact `fit_rmse`, `r2`, `aic`, `despiked_indices`, `fitted_params`, and `top_residuals` (`x`, `residual`). |
+| **Benchmark Isolation & Scoring** | **Evaluator (`evaluator.py`)** | Compares final agent reconstructions against hidden `benchmark/ground_truth/` clean spectra (`clean_rmse`); never exposed to the agent. |
 
 ## 5. Constraints
 - **Deterministic Reproducibility:** All stochastic perturbations (`meshubash.py`) and benchmark scenario generations (`scenarios.py`) must accept explicit integer `seed` values so runs are reproducible across `pytest` and agent-vs-baseline evaluations.
