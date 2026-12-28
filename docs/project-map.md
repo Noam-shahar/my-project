@@ -7,21 +7,23 @@ Quick reference for the repository structure, Git status indicators, and common 
 | Path | Purpose |
 | :--- | :--- |
 | `.venv/` | Local Python virtual environment managed by `uv`. Holds installed dependencies. **Ignored by Git — do not edit or commit.** |
-| `pyproject.toml` | Project metadata and direct dependencies (`lmfit`, `numpy`, `pytest`, dev `matplotlib`). |
+| `pyproject.toml` | Project metadata and direct dependencies (`lmfit`, `numpy`; dev: `pytest`, `matplotlib`). |
 | `uv.lock` | Exact locked versions of all dependencies for reproducible runs locally and in CI. |
 | `.python-version` | Pins the Python version used by the project. |
 | `AGENTS.md` | Agent environment rules, `uv` commands, glossary enforcement, and strict ground-truth guardrails (M3). |
 | `GLOSSARY.md` | Canonical domain glossary ("one word for one thing") with `_Avoid_` terms and disambiguation rules (M3). |
 | `.github/agents/remy.agent.md` | Primary spectroscopy chef agent configuration (`Remy`), scoped to the PRRA skill and isolated from ground truth. |
-| `skills/prra-raman-inspection/SKILL.md` | Written 4-step PRRA diagnostic skill for iterative Raman spectrum inspection and fitting (M3). |
+| `.github/skills/prra-raman-inspection/SKILL.md` | Written 4-step PRRA diagnostic skill for iterative Raman spectrum inspection and fitting (M3). Moved from `skills/` so Copilot CLI discovers it automatically (verified via `copilot skill list`). |
+| `docs/wall.md` | Sandbox verification log for WSL + `Copilot CLI 1.0.129` (canary, `data/`, `benchmark/ground_truth/`, built-in file viewer, and `uv` glass door). |
+| `docs/disclosure.md` | Per-session AI usage disclosure log (`W0x · tool (model) · Used for · Checked by`). |
 | `data/` | Experimental `CCl4` Raman spectroscopy pairs (7 peak files + matching `__` background files across Stokes and Anti-Stokes bands). |
 | `docs/spec.md` | Project specification (Goal, Non-goals, Anti-goals, Boundary, Constraints, and Success Criteria — M3). |
 | `docs/project-map.md` | This reference guide. |
 | `src/raman_ground/__init__.py` | Marks `raman_ground` as an importable Python package. |
 | `src/raman_ground/loader.py` | Loads experimental `.txt` Raman spectra, subtracts backgrounds, crops CCD edges, converts pixels to calibrated Raman shift ($\text{cm}^{-1}$), and discovers file pairs. |
 | `src/raman_ground/meshubash.py` | Deterministic perturbation module (*meshubash* = Hebrew for "distorted/corrupted"). Injects Gaussian noise, linear + quadratic fluorescence baseline drift, and 1-pixel or multi-pixel cosmic-ray spikes. |
-| `src/raman_ground/fitter.py` | Deterministic ground wrapping `lmfit`. Runs bidirectional despiking + physically constrained curve fitting (`none`, `constant`, `linear`, centered `quadratic` baselines) and returns metrics and residual summaries. |
 | `src/raman_ground/fitter.py` | Deterministic ground wrapping `lmfit`. Runs bidirectional despiking (configurable `despike_threshold` and `despike_half_window`, default `7`) + physically constrained curve fitting (`none`, `constant`, `linear`, centered `quadratic` baselines) and returns `fit_rmse`, `r2`, `aic`, and `top_residuals`. |
+| `src/raman_ground/plotting.py` | Standalone Matplotlib helper (separate from headless ground) for 3-model visual comparison and winning-fit + residuals plots (`plots/` is gitignored). |
 | `tests/test_fitter.py` | Automated `pytest` unit tests (14 passing) verifying determinism, physical bounds, multi-pixel despiking, `despike_half_window` forwarding/validation, `fit_rmse` output key, Pseudo-Voigt convergence, and centered quadratic baseline fitting & plotting. |
 | `project-proposal.md` | Updated project proposal (aligned with `lmfit`, multi-peak reconstruction, and non-LLM baseline). |
 | `README.md` | Repository landing page. |
@@ -49,6 +51,7 @@ Quick reference for the repository structure, Git status indicators, and common 
 - **Criterion 6 (Avoid "No Loop"):** Include challenging cases (cosmic rays + baseline drift + noise + overlapping multi-peak regions such as the `CCl4` doublet around `762` / `790 cm^-1`) so a single blind `lmfit` call cannot solve the spectrum.
 - **Non-LLM Baseline Benchmark:** Compare the LLM agent's accuracy and iteration count directly against a classical non-LLM multi-start search baseline across all three line shapes (Gaussian, Lorentzian, Pseudo-Voigt).
 - **Core Research Question (Whole vs. Stitch):** Empirically test whether the agent reconstructs distorted spectra more reliably by fitting the entire spectrum as a whole simultaneously or by decomposing it into local peak regions and stitching the individual fits together.
+- **Defense in Depth (Policy vs. Enforcement):** `AGENTS.md` is policy (the sign), the `bwrap` sandbox is OS-level enforcement for shell commands and reads (`data/` Read-Only, `benchmark/ground_truth/` Denied, `~/.local/share/uv` Read-Only, `Allow sandbox bypass` OFF; see `docs/wall.md`), and `.github/hooks/` (`preToolUse`, planned) locks built-in file edits that are not OS-sandboxed.
 
 ## Failure Log (Observed Issues & Findings)
 
@@ -114,14 +117,18 @@ Quick reference for the repository structure, Git status indicators, and common 
 - [x] Write `docs/spec.md` (Goal, Non-goals, Anti-goals, Boundary, Constraints, and Success Criteria)
 - [x] Write `GLOSSARY.md` (canonical domain glossary with `_Avoid_` terms and disambiguation rules)
 - [x] Write `AGENTS.md` (agent environment instructions, `uv` commands, and strict ground-truth isolation guardrails)
-- [x] Write diagnostic agent skill (`skills/prra-raman-inspection/SKILL.md`) and primary agent definition (`.github/agents/remy.agent.md`)
+- [x] Write diagnostic agent skill (`.github/skills/prra-raman-inspection/SKILL.md`, verified via `copilot skill list`) and primary agent definition (`.github/agents/remy.agent.md`)
 
 ### Milestone M2 & M4 — Scenarios, MCP Tool, Sandboxing & CI (Week 8)
-- [ ] Build scenario generator (`src/raman_ground/scenarios.py`) saving anonymized corrupted inputs (`benchmark/inputs/case_*.json`, containing only `x`, `y_corrupted`, and units) strictly separated from hidden ground-truth logs (`benchmark/ground_truth/case_*.json`), plus unit tests in `tests/test_scenarios.py`
-- [ ] Complete first agent-authored commit (`Remy` authoring `scenarios.py` / `test_scenarios.py`) to close Milestone M2
-- [ ] Wrap ground in MCP server (`src/raman_ground/server.py`) with path-traversal guards (`Path.resolve()` locked strictly inside `benchmark/inputs/`) and read-only sandbox restrictions for agent benchmark runs
-- [ ] Add specification-derived security & isolation tests (`tests/test_security.py`) verifying zero ground-truth metadata in `benchmark/inputs/`, rejection of out-of-scope paths, and physical bounds enforcement
-- [ ] Configure GitHub Actions CI workflow (`.github/workflows/ci.yml`) running `uv run pytest` automatically on every push/PR
+- [x] Enable and verify Copilot CLI `1.0.129` sandbox on WSL (`bwrap`, `Allow sandbox bypass` OFF, `Sandbox MCP servers` ON, `~/.local/share/uv` & `data/` Read-Only, `benchmark/ground_truth/` Denied; external canary, masked `gt_canary.txt`, file-viewing tool, and `!uv run pytest -q` 14/14 verified — logged in `docs/wall.md`)
+- [ ] Add `.github/hooks/` `preToolUse` lock (`protect-project.json` + `.py`) blocking `benchmark/ground_truth/`, edits to `data/` / `.github/hooks/` / committed `tests/*.py`, and `git push`; verify manually and via `/env` on WSL
+- [ ] Small hygiene/doc fixes: align `.github/skills/prra-raman-inspection/SKILL.md` line 13 (`half_window` -> `despike_half_window`), add `benchmark/ground_truth/` (and later `runs/`) to `.gitignore`, and record `docs/disclosure.md`
+- [ ] Build scenario generator (`src/raman_ground/scenarios.py`) saving anonymized corrupted inputs (`benchmark/inputs/case_*.json`, containing only `x`, `y_corrupted`, and units) strictly separated from hidden ground-truth logs (`benchmark/ground_truth/case_*.json`), using TDD: commit `tests/test_scenarios.py` (Red) first, then implement `scenarios.py` (Green)
+- [ ] Complete first agent-authored commit (`Copilot CLI` under sandbox + hooks authoring `scenarios.py`, keeping `Remy` strictly a spectrum solver) to close Milestone M2
+- [ ] Wrap ground in MCP server (`src/raman_ground/server.py`, using `mcp>=2.3,<3` and `from mcp.server import MCPServer` — NOT `FastMCP`), log every tool call to `runs/calls.jsonl`, add `.mcp.json`, path-traversal guards (`Path.resolve()` locked inside `benchmark/inputs/`), and run `Remy` via strict flags (`--sandbox`, `--autopilot`, `--deny-tool='shell'`, `--deny-tool='write'`, `--disable-builtin-mcps` since `GitHub MCP Server` uses `5.7k` tokens in `1.0.129`)
+- [ ] Align `docs/spec.md` Boundary table (`rmse`/`redchi`/`top_residuals` fields) with `fitter.py` (`fit_rmse`, `despike_half_window`), clean `pyproject.toml` `uv init` leftovers, and optionally move `data/*.png` to `plots/`
+- [ ] Add specification-derived boundary/security tests (`tests/boundary/test_server.py`, `tests/test_security.py`) verifying zero ground-truth metadata in `benchmark/inputs/`, rejection of out-of-scope paths, and physical bounds enforcement
+- [ ] Configure GitHub Actions CI workflow (`.github/workflows/ci.yml`) running `uv run pytest` (and lint) automatically on every push/PR
 - [ ] Update `README.md` with quickstart commands, push `feat/ground-simulator`, and open Pull Request
 
 ### Milestone M5 — Structured Logging, Fault Diagnosis & Initial Evaluation (Week 10)
