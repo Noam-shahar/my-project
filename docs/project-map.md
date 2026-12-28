@@ -21,8 +21,8 @@ Quick reference for the repository structure, Git status indicators, and common 
 | `src/raman_ground/loader.py` | Loads experimental `.txt` Raman spectra, subtracts backgrounds, crops CCD edges, converts pixels to calibrated Raman shift ($\text{cm}^{-1}$), and discovers file pairs. |
 | `src/raman_ground/meshubash.py` | Deterministic perturbation module (*meshubash* = Hebrew for "distorted/corrupted"). Injects Gaussian noise, linear + quadratic fluorescence baseline drift, and 1-pixel or multi-pixel cosmic-ray spikes. |
 | `src/raman_ground/fitter.py` | Deterministic ground wrapping `lmfit`. Runs bidirectional despiking + physically constrained curve fitting (`none`, `constant`, `linear`, centered `quadratic` baselines) and returns metrics and residual summaries. |
-| `src/raman_ground/plotting.py` | Standalone Matplotlib helper (separate from headless ground) for 3-model visual comparison and winning-fit + residuals plots (`plots/` is gitignored). |
-| `tests/test_fitter.py` | Automated `pytest` unit tests (12 passing) verifying determinism, physical bounds, multi-pixel despiking, Pseudo-Voigt convergence, and centered quadratic baselines. |
+| `src/raman_ground/fitter.py` | Deterministic ground wrapping `lmfit`. Runs bidirectional despiking (configurable `despike_threshold` and `despike_half_window`, default `7`) + physically constrained curve fitting (`none`, `constant`, `linear`, centered `quadratic` baselines) and returns `fit_rmse`, `r2`, `aic`, and `top_residuals`. |
+| `tests/test_fitter.py` | Automated `pytest` unit tests (14 passing) verifying determinism, physical bounds, multi-pixel despiking, `despike_half_window` forwarding/validation, `fit_rmse` output key, Pseudo-Voigt convergence, and centered quadratic baseline fitting & plotting. |
 | `project-proposal.md` | Updated project proposal (aligned with `lmfit`, multi-peak reconstruction, and non-LLM baseline). |
 | `README.md` | Repository landing page. |
 
@@ -34,8 +34,8 @@ Quick reference for the repository structure, Git status indicators, and common 
   - `meshubash.py` outputs an `info` dictionary recording every injected change (noise level, baseline drift, exact spike indices and signs).
   - **Strict Isolation Rule:** When building the benchmark scenarios and MCP server, corrupted spectra and their `info` ground-truth logs must be stored/routed separately (e.g., separate evaluator-only JSON/folder that is never exposed through any MCP tool). The agent receives **only** the corrupted spectrum; only the local evaluator reads `info` and the clean reference to score the agent.
 4. **Agentic Loop — The PRRA ("Purée" 🥔) Method (`fitter.py` + future `server.py`):**
-  - **P**ropose → **R**un → **R**ead → **A**djust: the agent proposes a physical model (peak types, initial parameters, baseline type) and decides whether to run bidirectional cosmic-ray despiking and at what threshold.
-  - `fitter.py` enforces strict physical bounds (`amplitude > 0`, `sigma > 0`, `0 <= fraction <= 1`), runs `lmfit`, and returns numeric metrics (`rmse`, `r2`, `aic`) plus `top_residuals` (the agent's "eyes").
+  - **P**ropose → **R**un → **R**ead → **A**djust: the agent proposes a physical model (peak types, initial parameters, baseline type) and decides whether to run bidirectional cosmic-ray despiking and with what `despike_threshold` / `despike_half_window`.
+  - `fitter.py` enforces strict physical bounds (`amplitude > 0`, `sigma > 0`, `0 <= fraction <= 1`), runs `lmfit`, and returns numeric metrics (`fit_rmse`, `r2`, `aic`) plus `top_residuals` (the agent's "eyes").
   - The agent reads `top_residuals`, adjusts its proposal, and iterates until convergence.
 
 ## Where Is the Line? (Ground vs. Agent)
@@ -88,7 +88,7 @@ Quick reference for the repository structure, Git status indicators, and common 
 - **Root cause & fix:** Evaluating $c_0 + c_1 x + c_2 x^2$ on uncentered wavenumbers creates severe numerical collinearity ($x^2 \sim 2 \times 10^5$) in the Levenberg–Marquardt Jacobian. Replaced it with a centered quadratic baseline $c_0 + c_1(x - x_{\text{mid}}) + c_2(x - x_{\text{mid}})^2$ (`x_mid = np.mean(x)`, fixed via `vary=False`), restoring immediate convergence (`r2 = 0.9855 > 0.94` linear baseline).
 - **Status:** Resolved.
 
-##### Failure #6 — UnboundLocalError When Plotting Quadratic Baseline (`plotting.py`)
+### Failure #6 — UnboundLocalError When Plotting Quadratic Baseline (`plotting.py`)
 - **Symptom:** Calling `evaluate_fitted_curve` or `plot_winning_fit` with `baseline="quadratic"` raised `UnboundLocalError: cannot access local variable 'bg' where it is not associated with a value`.
 - **Root cause & fix:** During the Failure #5 refactor (replacing lmfit's `PolynomialModel` with the centered quadratic baseline), a leftover `total += bg.eval(params=bg_params, x=x_arr)` call remained in the `quadratic` branch of `plotting.py`, undetected because existing plotting tests only ran with `baseline="linear"`. Added a regression test (`test_plotting_supports_quadratic_baseline` in `tests/test_fitter.py`), reproduced the failure, removed the dead `bg.eval(...)` line and unused `PolynomialModel` import, and verified all 13/13 tests pass.
 - **Status:** Resolved.
@@ -107,8 +107,8 @@ Quick reference for the repository structure, Git status indicators, and common 
 - [x] Add pixel-to-wavenumber (`cm^-1`) calibration from lab formula and pair discovery into `loader.py`
 - [x] Add remaining `CCl4` peak pairs from the cloud to `data/`
 - [x] Add standalone `plotting.py` helper (separate from the headless ground) supporting both 3-model visual comparison and winning-fit + residuals figures
-- [x] Add centered `baseline="quadratic"` support to `fitter.py` and `plotting.py` (12/12 unit tests passing)
-- [x] Add centered baseline="quadratic" support to fitter.py and plotting.py, plus quadratic plotting regression test (13/13 unit tests passing)
+- [x] Add centered `baseline="quadratic"` support to `fitter.py` and `plotting.py`, plus quadratic plotting regression test (13/13 unit tests passing)
+- [x] Align `fitter.py`, `plotting.py`, and `tests/test_fitter.py` with `GLOSSARY.md` / `SKILL.md`: rename `rmse` → `fit_rmse`, expose `despike_half_window` with validation, and remove redundant baseline check (14/14 unit tests passing)
 
 ### Milestone M3 Deliverables (Week 6)
 - [x] Write `docs/spec.md` (Goal, Non-goals, Anti-goals, Boundary, Constraints, and Success Criteria)
