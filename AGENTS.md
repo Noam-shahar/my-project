@@ -12,7 +12,7 @@ Instructions for coding agents and diagnostic spectroscopy agents operating insi
 - `src/raman_ground/meshubash.py`: Deterministic perturbation engine (`seed`) injecting Gaussian noise, centered polynomial baseline drift, and 1-pixel or multi-pixel cosmic-ray spikes.
 - `src/raman_ground/fitter.py`: Deterministic numerical engine wrapping `lmfit`. Runs bidirectional local-median despiking (`half_window=7`) and bounded composite peak + baseline fitting (`gaussian`, `lorentzian`, `pseudo_voigt`; baselines `none`, `constant`, `linear`, `quadratic`).
 - `src/raman_ground/plotting.py`: Standalone Matplotlib visualization helper (decoupled from the headless ground; `plots/` is gitignored).
-- `src/raman_ground/scenarios.py` *(planned)*: Benchmark generator separating visible agent inputs (`benchmark/inputs/`) from hidden ground-truth logs (`benchmark/ground_truth/`).
+- `src/raman_ground/scenarios.py`: Benchmark generator separating visible agent inputs (`benchmark/inputs/`) from hidden ground-truth logs (`benchmark/ground_truth/`).
 - `tests/`: Automated `pytest` suite verifying determinism, physical bounds, multi-pixel despiking, and fit convergence.
 - `data/`: Experimental $\text{CCl}_4$ peak and background measurements. **Read-only — never modify raw data files.**
 

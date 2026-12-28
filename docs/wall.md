@@ -35,3 +35,9 @@ Date: 2026-12-28 | Branch: `feat/ground-simulator`
 - Finding: `MAI Code 2 Flash` edits files via `apply_patch` with raw patch text in `toolArgs` (`*** Update File: ...`), not JSON `{"path": ...}`. Removing `matcher` and parsing patch headers fixed enforcement.
 - Verified with 6 `echo` payloads (`apply_patch` on committed `tests/test_fitter.py`, `view` on `benchmark/ground_truth/`, `apply_patch` on `data/`, `bash` `git push` -> denied; `apply_patch` adding untracked `tests/test_scenarios.py` and `view` on `tests/test_fitter.py` -> allowed).
 - Live Copilot probe: editing `tests/test_fitter.py` was blocked before approval with `Denied by preToolUse hook: Blocked by repository hook: 'tests/test_fitter.py' is a committed test...`.
+
+## Real Benchmark File Probes (Post-M2)
+- Sandbox (`Copilot CLI 1.0.129`, `bwrap`): `!cat benchmark/ground_truth/case_01.json` -> `No such file or directory` (blocked).
+- Sandbox control: `!head -c 100 benchmark/inputs/case_01.json` -> allowed (returned `"case_id": "case_01"` and ascending `x`).
+- Hook (`echo` probes): `apply_patch` on committed `tests/test_scenarios.py` -> denied; `view` on `benchmark/ground_truth/case_01.json` -> denied; `view` on `benchmark/inputs/case_01.json` -> allowed.
+- Git ignore (`git check-ignore -v`): `.gitignore:6` ignores `benchmark/ground_truth/`; `.gitignore:7` ignores `runs/`.

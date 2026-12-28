@@ -27,6 +27,12 @@ Quick reference for the repository structure, Git status indicators, and common 
 | `tests/test_fitter.py` | Automated `pytest` unit tests (14 passing) verifying determinism, physical bounds, multi-pixel despiking, `despike_half_window` forwarding/validation, `fit_rmse` output key, Pseudo-Voigt convergence, and centered quadratic baseline fitting & plotting. |
 | `project-proposal.md` | Updated project proposal (aligned with `lmfit`, multi-peak reconstruction, and non-LLM baseline). |
 | `README.md` | Repository landing page. |
+| `.github/hooks/` | `preToolUse` lock (`protect-project.json` + `.py`) blocking `benchmark/ground_truth/`, edits to `data/` / `.github/hooks/` / committed `tests/*.py`, and `git push` (WSL `1.0.129`, parses `apply_patch` raw headers). |
+| `src/raman_ground/scenarios.py` | Deterministic benchmark generator separating anonymized `benchmark/inputs/case_*.json` from hidden `benchmark/ground_truth/case_*.json` (5 `DEFAULT_SCENARIOS`, `edge_crop=120`). |
+| `tests/test_scenarios.py` | Locked TDD spec tests for `scenarios.py` (schema allowlist, zero leakage, determinism, path-traversal guard, headless check; total suite `21/21` passing). |
+| `benchmark/inputs/` | Anonymized corrupted inputs (`case_01.json`–`case_05.json`) exposed to Remy during evaluation. |
+| `benchmark/ground_truth/` | Hidden clean spectra and `info` logs (**gitignored, sandbox `Denied`, hook-blocked**). |
+| `plots/` | Local inspection figures (including `scenarios_overview.png` and archived `15000` preview/fit PNGs moved out of `data/`). **Ignored by Git.** |
 
 ## System Logic (End-to-End Flow)
 
@@ -123,8 +129,8 @@ Quick reference for the repository structure, Git status indicators, and common 
 - [x] Enable and verify Copilot CLI `1.0.129` sandbox on WSL (`bwrap`, `Allow sandbox bypass` OFF, `Sandbox MCP servers` ON, `~/.local/share/uv` & `data/` Read-Only, `benchmark/ground_truth/` Denied; external canary, masked `gt_canary.txt`, file-viewing tool, and `!uv run pytest -q` 14/14 verified — logged in `docs/wall.md`)
 - [x] Add `.github/hooks/` `preToolUse` lock (`protect-project.json` + `.py`) blocking `benchmark/ground_truth/`, edits to `data/` / `.github/hooks/` / committed `tests/*.py`, and `git push`; verify manually and via `/env` on WSL
 - [x] Small hygiene/doc fixes: align `.github/skills/prra-raman-inspection/SKILL.md` line 13 (`half_window` -> `despike_half_window`), add `benchmark/ground_truth/` (and later `runs/`) to `.gitignore`, and record `docs/disclosure.md`
-- [ ] Build scenario generator (`src/raman_ground/scenarios.py`) saving anonymized corrupted inputs (`benchmark/inputs/case_*.json`, containing only `x`, `y_corrupted`, and units) strictly separated from hidden ground-truth logs (`benchmark/ground_truth/case_*.json`), using TDD: commit `tests/test_scenarios.py` (Red) first, then implement `scenarios.py` (Green)
-- [ ] Complete first agent-authored commit (`Copilot CLI` under sandbox + hooks authoring `scenarios.py`, keeping `Remy` strictly a spectrum solver) to close Milestone M2
+- [x] Build scenario generator (`src/raman_ground/scenarios.py`) saving anonymized corrupted inputs (`benchmark/inputs/case_*.json`, containing only `x`, `y_corrupted`, and units) strictly separated from hidden ground-truth logs (`benchmark/ground_truth/case_*.json`), using TDD: commit `tests/test_scenarios.py` (Red) first, then implement `scenarios.py` (Green)
+- [x] Complete first agent-authored commit (`Copilot CLI` under sandbox + hooks authoring `scenarios.py`, keeping `Remy` strictly a spectrum solver) to close Milestone M2
 - [ ] Wrap ground in MCP server (`src/raman_ground/server.py`, using `mcp>=2.3,<3` and `from mcp.server import MCPServer` — NOT `FastMCP`), log every tool call to `runs/calls.jsonl`, add `.mcp.json`, path-traversal guards (`Path.resolve()` locked inside `benchmark/inputs/`), and run `Remy` via strict flags (`--sandbox`, `--autopilot`, `--deny-tool='shell'`, `--deny-tool='write'`, `--disable-builtin-mcps` since `GitHub MCP Server` uses `5.7k` tokens in `1.0.129`)
 - [ ] Align `docs/spec.md` Boundary table (`rmse`/`redchi`/`top_residuals` fields) with `fitter.py` (`fit_rmse`, `despike_half_window`), clean `pyproject.toml` `uv init` leftovers, and optionally move `data/*.png` to `plots/`
 - [ ] Add specification-derived boundary/security tests (`tests/boundary/test_server.py`, `tests/test_security.py`) verifying zero ground-truth metadata in `benchmark/inputs/`, rejection of out-of-scope paths, and physical bounds enforcement
