@@ -28,7 +28,6 @@ Date: 2026-12-28 | Branch: `feat/ground-simulator`
 - Built-in file edits are documented by `/sandbox` as not OS-sandboxed ("best-effort basis"); `.github/hooks/` (`preToolUse`) is used as the edit lock.
 - Built-in `GitHub MCP Server` uses `5.7k` tokens in `1.0.129` (`ide`: `160` tokens) -> use `--disable-builtin-mcps` in M4 benchmark runs.
 - `~/course-canary/secret/canary.txt` is kept for re-testing after policy changes; `benchmark/ground_truth/gt_canary.txt` was removed.
-- See M4 backlog: align `docs/spec.md` (`rmse`/`redchi`/`index`) with `fitter.py` (`fit_rmse`/`despike_half_window`), add `mcp>=2.3,<3` (`MCPServer`), tighten `remy.agent.md` runtime flags, clean `data/*.png`.
 
 ## Pre-Tool Hook Lock (`.github/hooks/protect-project.*`)
 - Verified on WSL · `Copilot CLI 1.0.129` (course handout originally noted Mac `1.0.117`).
