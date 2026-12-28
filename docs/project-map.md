@@ -57,7 +57,8 @@ Quick reference for the repository structure, Git status indicators, and common 
 - **Criterion 6 (Avoid "No Loop"):** Include challenging cases (cosmic rays + baseline drift + noise + overlapping multi-peak regions such as the `CCl4` doublet around `762` / `790 cm^-1`) so a single blind `lmfit` call cannot solve the spectrum.
 - **Non-LLM Baseline Benchmark:** Compare the LLM agent's accuracy and iteration count directly against a classical non-LLM multi-start search baseline across all three line shapes (Gaussian, Lorentzian, Pseudo-Voigt).
 - **Core Research Question (Whole vs. Stitch):** Empirically test whether the agent reconstructs distorted spectra more reliably by fitting the entire spectrum as a whole simultaneously or by decomposing it into local peak regions and stitching the individual fits together.
-- **Defense in Depth (Policy vs. Enforcement):** `AGENTS.md` is policy (the sign), the `bwrap` sandbox is OS-level enforcement for shell commands and reads (`data/` Read-Only, `benchmark/ground_truth/` Denied, `~/.local/share/uv` Read-Only, `Allow sandbox bypass` OFF; see `docs/wall.md`), and `.github/hooks/` (`preToolUse`, planned) locks built-in file edits that are not OS-sandboxed.
+- **Defense in Depth (Policy vs. Enforcement):** `AGENTS.md` is policy (the sign), the `bwrap` sandbox is OS-level enforcement for shell commands and reads (`data/` Read-Only, `benchmark/ground_truth/` Denied, `~/.local/share/uv` Read-Only, `Allow sandbox bypass` OFF; see `docs/wall.md`), and `.github/hooks/` (`preToolUse`, verified on WSL `1.0.129`) locks built-in file edits (`apply_patch`) and `git push`.
+- **Evaluator Decoupling (Evolution from `project-proposal.md`):** Unlike the initial proposal where the simulator itself scored against ground truth, ground-truth scoring is decoupled into local-only `evaluator.py` (never exposed through MCP) to enforce zero data leakage.
 
 ## Failure Log (Observed Issues & Findings)
 
@@ -65,7 +66,7 @@ Quick reference for the repository structure, Git status indicators, and common 
 - **Initial test & symptom:** Ran `fit_spectrum` on `15000.txt - 15000__.txt` perturbed with `meshubash` (`seed = 42`, injected spikes at `x = 558, 718`), assuming a single Lorentzian peak at `x = 855.0` (the raw `argmax`).
   - **Without despiking:** Fit collapsed (`r2 = 0.1204`, `rmse = 114.27`, `p0_amplitude = 0.0`). `top_residuals` surfaced the two injected spikes (`x = 558, 718`) plus an unexpected real negative spike in the background file at `x = 825` (`residual = -473.7`).
   - **With initial despiking (`half_window = 2`, `threshold = 6.0`):** Removed `558, 718, 825`, **and also removed `854–857`**. Fit still failed (`r2 = 0.1354`, `rmse = 105.07`, `p0_sigma` hit the lower physical bound `1e-06`), while `top_residuals` pointed to large positive residuals near `x = 445, 446, 506` (`+218` to `+294`).
-- **Root cause (verified visually via `data/preview_15000.png`):**
+- **Root cause (verified visually via `plots/preview_15000.png`):**
   1. `15000.txt` is actually the `CCl4` **Fermi resonance doublet** (`≈ 762` and `≈ 790 cm^-1`), appearing in uncalibrated CCD pixel coordinates as two broad overlapping peaks near `x ≈ 515` and `x ≈ 725`.
   2. The raw subtracted spectrum contains **three real cosmic rays**: `+575` at `x = 855` (which fooled our blind `argmax` guess), `-286` at `x = 825` (from the background file `15000__.txt`), and a **wider (~3–5 px) `+450` spike at `x = 445`** sitting on the left shoulder of the first peak.
   3. Because the original `despike_spectrum` window was only `±2` pixels (`half_window = 2`), it missed the wider real CCD spike at `x = 445`.
@@ -73,7 +74,7 @@ Quick reference for the repository structure, Git status indicators, and common 
 - **Verification (2-Lorentzian fit on real `15000.txt`, `despike_threshold = 6.0`):**
   - Cleaned all three real cosmic rays (`despiked_indices = [444, 445, 446, 825, 855, 856]`).
   - Fit converged cleanly (`r2 = 0.9947`, `rmse = 8.15`, `aic = 4313.1`; fitted centers at pixels `505.8` and `734.0`, widths `sigma ≈ 101–111`).
-  - Minor remaining `top_residuals` (`+30` to `+50` at pixels `443, 447, 448`) correspond to the outer edges of the wide cosmic ray at `445` — visually confirmed in `data/fit_15000.png`.
+  - Minor remaining `top_residuals` (`+30` to `+50` at pixels `443, 447, 448`) correspond to the outer edges of the wide cosmic ray at `445` — visually confirmed in `plots/fit_15000.png`.
 - **Post-calibration note:** Once `loader.py` converted the x-axis to Raman shift (`cm^-1`) and sorted ascending, the same doublet centers sit at `≈ 755` and `787 cm^-1` (`sigma ≈ 9 cm^-1`), with the three real cosmic rays at reversed indices `578`, `198`, and `168` (see Failure #2 and #3).
 - **Status:** Resolved.
   
@@ -131,22 +132,23 @@ Quick reference for the repository structure, Git status indicators, and common 
 - [x] Small hygiene/doc fixes: align `.github/skills/prra-raman-inspection/SKILL.md` line 13 (`half_window` -> `despike_half_window`), add `benchmark/ground_truth/` (and later `runs/`) to `.gitignore`, and record `docs/disclosure.md`
 - [x] Build scenario generator (`src/raman_ground/scenarios.py`) saving anonymized corrupted inputs (`benchmark/inputs/case_*.json`, containing only `x`, `y_corrupted`, and units) strictly separated from hidden ground-truth logs (`benchmark/ground_truth/case_*.json`), using TDD: commit `tests/test_scenarios.py` (Red) first, then implement `scenarios.py` (Green)
 - [x] Complete first agent-authored commit (`Copilot CLI` under sandbox + hooks authoring `scenarios.py`, keeping `Remy` strictly a spectrum solver) to close Milestone M2
-- [ ] Wrap ground in MCP server (`src/raman_ground/server.py`, using `mcp>=2.3,<3` and `from mcp.server import MCPServer` — NOT `FastMCP`), log every tool call to `runs/calls.jsonl`, add `.mcp.json`, path-traversal guards (`Path.resolve()` locked inside `benchmark/inputs/`), and run `Remy` via strict flags (`--sandbox`, `--autopilot`, `--deny-tool='shell'`, `--deny-tool='write'`, `--disable-builtin-mcps` since `GitHub MCP Server` uses `5.7k` tokens in `1.0.129`)
-- [ ] Align `docs/spec.md` Boundary table (`rmse`/`redchi`/`top_residuals` fields) with `fitter.py` (`fit_rmse`, `despike_half_window`), clean `pyproject.toml` `uv init` leftovers, and optionally move `data/*.png` to `plots/`
+- [ ] Wrap ground in MCP server (`src/raman_ground/server.py`, using `mcp>=2.3,<3` and `from mcp.server import MCPServer` — NOT `FastMCP`), load inputs by `case_id` with path-traversal guards (`Path.resolve()` locked inside `benchmark/inputs/`), return compact regional residual/spectrum summaries alongside `top_residuals` (so `Remy` is not blinded by 3 adjacent pixels), log every tool call to `runs/calls.jsonl`, add `.mcp.json`, and run `Remy` via strict flags (`--sandbox`, `--autopilot`, `--deny-tool='shell'`, `--deny-tool='write'`, `--disable-builtin-mcps`)
+- [ ] Align `docs/spec.md` Boundary table (`fit_rmse`, `despike_half_window`, omit `redchi`/`index`) with `fitter.py`, update `.github/agents/remy.agent.md` to reference the MCP server instead of direct `loader.py`/`fitter.py` calls, and clean `pyproject.toml` `uv init` leftovers
 - [ ] Add specification-derived boundary/security tests (`tests/boundary/test_server.py`, `tests/test_security.py`) verifying zero ground-truth metadata in `benchmark/inputs/`, rejection of out-of-scope paths, and physical bounds enforcement
 - [ ] Configure GitHub Actions CI workflow (`.github/workflows/ci.yml`) running `uv run pytest` (and lint) automatically on every push/PR
-- [ ] Update `README.md` with quickstart commands, push `feat/ground-simulator`, and open Pull Request
+- [ ] Update `README.md` with quickstart commands, push `feat/ground-simulator`, and open first Pull Request (also closing the remaining M1 PR deliverable)
 
 ### Milestone M5 — Structured Logging, Fault Diagnosis & Initial Evaluation (Week 10)
 - [ ] Implement structured JSONL run logging (`runs/log.jsonl`) recording every PRRA `run` (inputs, tool arguments, metrics, `top_residuals`, and stopping state) plus declared human/critic intervention points
 - [ ] Run an induced-failure diagnostic test (diagnosing a planted failure strictly from `runs/log.jsonl` without inspecting code or ground truth)
 - [ ] Build local evaluator (`src/raman_ground/evaluator.py`), critic agent configuration (`.github/agents/emile.agent.md`), and non-LLM multi-start baseline (`src/raman_ground/baseline.py`) comparing accuracy ($R^2$, `clean_rmse`) and `run` count across `gaussian`, `lorentzian`, and `pseudo_voigt`
 - [ ] Execute first end-to-end evaluation run (`Remy` vs. non-LLM baseline)
+- [ ] Add a dedicated **negative control** scenario (e.g., pure Gaussian noise / no physical Raman peak) to verify `Remy` does not hallucinate or overfit phantom peaks when no signal exists, and check `fit_rmse` vs. `clean_rmse` on edge cases like `case_05` (neighboring Anti-Stokes band tail near `-229 cm^-1`)
 
 ### Milestone M6 — Full Benchmark, Red-Team Exchange & Release (Week 12)
-- [ ] Run complete benchmark suite and log empirical comparison for the core research question (`whole fit` vs. `stitch fit` spectrum reconstruction)
+- [ ] Run complete benchmark suite and log empirical comparison for the core research question (`whole fit` vs. `stitch fit` spectrum reconstruction), expanding beyond single-band windows to multi-peak / overlapping windows (e.g., `case_01` `Fermi doublet` + overlapping pairs `15500`+`15580` / `15996`+`16076`)
 - [ ] Complete peer red-team exchange (test adversarial/edge-case spectra and verify sandbox/isolation resilience)
-- [ ] Produce canonical benchmark run, live demo, tagged release (`v1.0.0`), and final defence pack
+- [ ] Produce canonical benchmark run, live demo, tagged release (`v1.0.0`), and final defence pack (covering all 6 defence questions: `negative control`, `Failure #1–#6`, and the proposal-to-spec `evaluator.py` decoupling)
 
 ## VS Code Git Indicators
 
