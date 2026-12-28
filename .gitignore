@@ -3,3 +3,5 @@ __pycache__/
 .venv/
 .pytest_cache/
 plots/
+benchmark/ground_truth/
+runs/

@@ -29,3 +29,9 @@ Date: 2026-12-28 | Branch: `feat/ground-simulator`
 - Built-in `GitHub MCP Server` uses `5.7k` tokens in `1.0.129` (`ide`: `160` tokens) -> use `--disable-builtin-mcps` in M4 benchmark runs.
 - `~/course-canary/secret/canary.txt` is kept for re-testing after policy changes; `benchmark/ground_truth/gt_canary.txt` was removed.
 - See M4 backlog: align `docs/spec.md` (`rmse`/`redchi`/`index`) with `fitter.py` (`fit_rmse`/`despike_half_window`), add `mcp>=2.3,<3` (`MCPServer`), tighten `remy.agent.md` runtime flags, clean `data/*.png`.
+
+## Pre-Tool Hook Lock (`.github/hooks/protect-project.*`)
+- Verified on WSL · `Copilot CLI 1.0.129` (course handout originally noted Mac `1.0.117`).
+- Finding: `MAI Code 2 Flash` edits files via `apply_patch` with raw patch text in `toolArgs` (`*** Update File: ...`), not JSON `{"path": ...}`. Removing `matcher` and parsing patch headers fixed enforcement.
+- Verified with 6 `echo` payloads (`apply_patch` on committed `tests/test_fitter.py`, `view` on `benchmark/ground_truth/`, `apply_patch` on `data/`, `bash` `git push` -> denied; `apply_patch` adding untracked `tests/test_scenarios.py` and `view` on `tests/test_fitter.py` -> allowed).
+- Live Copilot probe: editing `tests/test_fitter.py` was blocked before approval with `Denied by preToolUse hook: Blocked by repository hook: 'tests/test_fitter.py' is a committed test...`.
