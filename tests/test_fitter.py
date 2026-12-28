@@ -56,7 +56,7 @@ def test_doublet_fit_converges_on_real_ccl4_data():
 
     assert res["success"] is True
     assert res["r2"] > 0.99
-    assert res["rmse"] < 15.0
+    assert res["fit_rmse"] < 15.0
     assert 578 in res["despiked_indices"]
     assert 198 in res["despiked_indices"]
     assert 168 in res["despiked_indices"]
@@ -192,3 +192,60 @@ def test_quadratic_baseline_recovers_steep_fluorescence_drift():
     assert res_quad["success"] is True
     assert res_quad["r2"] > 0.985
     assert res_quad["aic"] < res_lin["aic"]
+
+def test_plotting_supports_quadratic_baseline(tmp_path):
+    from raman_ground.plotting import evaluate_fitted_curve, plot_winning_fit
+
+    x, y = load_and_subtract("data/15350.txt", "data/15350__.txt", edge_crop=120)
+    y_corr, _ = corrupt_spectrum(
+        x,
+        y,
+        seed=101,
+        noise_std=12.0,
+        baseline_slope=0.4,
+        baseline_quad=0.05,
+        n_spikes=2,
+        spike_height=1500.0,
+        spike_width=3,
+    )
+
+    guess = [{"type": "pseudo_voigt", "center": 459.0, "amplitude": 20000.0, "sigma": 6.0, "fraction": 0.5}]
+    res_quad = fit_spectrum(x, y_corr, guess, baseline="quadratic", despike_threshold=6.0)
+
+    y_fit, components = evaluate_fitted_curve(x, guess, res_quad["fitted_params"], baseline="quadratic")
+    assert y_fit.shape == x.shape
+    assert len(components) == 1
+
+    out_path = tmp_path / "quadratic_fit.png"
+    plot_winning_fit(
+        x,
+        y_corr,
+        guess,
+        res_quad,
+        baseline="quadratic",
+        despike_threshold=6.0,
+        save_path=out_path,
+    )
+    assert out_path.exists() and out_path.stat().st_size > 0
+
+def test_despike_half_window_validation_and_forwarding():
+    rng = np.random.default_rng(0)
+    x = np.linspace(400.0, 500.0, 120)
+    y = 1000.0 * np.exp(-0.5 * ((x - 450.0) / 15.0) ** 2) + rng.normal(0.0, 10.0, size=len(x))
+    y[20:24] += 800.0  # 4-pixel cosmic-ray cluster
+
+    with pytest.raises(ValueError):
+        despike_spectrum(y, threshold=5.0, half_window=0)
+
+    guess = [{"type": "gaussian", "center": 450.0, "amplitude": 37600.0, "sigma": 15.0}]
+    with pytest.raises(ValueError):
+        fit_spectrum(x, y, guess, despike_threshold=5.0, despike_half_window=0)
+
+    res_narrow = fit_spectrum(x, y, guess, despike_threshold=5.0, despike_half_window=2)
+    res_wide = fit_spectrum(x, y, guess, despike_threshold=5.0, despike_half_window=7)
+
+    assert 21 not in res_narrow["despiked_indices"]
+    assert 22 not in res_narrow["despiked_indices"]
+    assert all(i in res_wide["despiked_indices"] for i in (20, 21, 22, 23))
+    assert "fit_rmse" in res_wide and "rmse" not in res_wide
+    assert res_wide["fit_rmse"] < res_narrow["fit_rmse"]

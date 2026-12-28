@@ -8,7 +8,7 @@ import matplotlib
 matplotlib.use("Agg")  # Safe non-interactive backend for WSL / headless runs
 import matplotlib.pyplot as plt
 import numpy as np
-from lmfit.models import ConstantModel, LinearModel, PolynomialModel
+from lmfit.models import ConstantModel, LinearModel
 
 from raman_ground.fitter import PEAK_MODELS, despike_spectrum, fit_spectrum
 
@@ -65,7 +65,6 @@ def evaluate_fitted_curve(
             + fitted_params.get("bg_c1", 0.0) * dx
             + fitted_params.get("bg_c2", 0.0) * (dx ** 2)
         )
-        total += bg.eval(params=bg_params, x=x_arr)
 
     return total, components
 
@@ -173,7 +172,7 @@ def plot_winning_fit(
         y_fit,
         color=PALETTE["winning"],
         lw=2.2,
-        label=f"Total Fit (R²={fit_result['r2']:.4f}, RMSE={fit_result['rmse']:.2f})",
+        label=f"Total Fit (R²={fit_result['r2']:.4f}, fit_rmse={fit_result['fit_rmse']:.2f})",
     )
     for idx, comp_y in enumerate(components):
         ax_top.plot(

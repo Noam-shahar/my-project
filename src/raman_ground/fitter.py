@@ -26,6 +26,8 @@ def despike_spectrum(
     """Remove sharp cosmic-ray spikes (1 to several pixels, positive or negative) via local median."""
     if threshold <= 0:
         raise ValueError("despike threshold must be positive.")
+    if half_window < 1:
+        raise ValueError("despike half_window must be >= 1.")
 
     y_clean = y.astype(float).copy()
     n = len(y_clean)
@@ -49,9 +51,17 @@ def despike_spectrum(
 
     return y_clean, spike_indices
 
-def _centered_quadratic(x: np.ndarray, c0: float = 0.0, c1: float = 0.0, c2: float = 0.0, x_mid: float = 0.0) -> np.ndarray:
+
+def _centered_quadratic(
+    x: np.ndarray,
+    c0: float = 0.0,
+    c1: float = 0.0,
+    c2: float = 0.0,
+    x_mid: float = 0.0,
+) -> np.ndarray:
     dx = x - x_mid
     return c0 + c1 * dx + c2 * (dx ** 2)
+
 
 def fit_spectrum(
     x: np.ndarray,
@@ -60,6 +70,7 @@ def fit_spectrum(
     *,
     baseline: str = "linear",
     despike_threshold: float | None = None,
+    despike_half_window: int = 7,
 ) -> dict[str, Any]:
     """Fit a composite Raman model with strict physical bounds and residual diagnostics."""
     if not peaks:
@@ -71,7 +82,11 @@ def fit_spectrum(
     despiked_indices: list[int] = []
     y_work = y.astype(float).copy()
     if despike_threshold is not None:
-        y_work, despiked_indices = despike_spectrum(y_work, threshold=despike_threshold)
+        y_work, despiked_indices = despike_spectrum(
+            y_work,
+            threshold=despike_threshold,
+            half_window=despike_half_window,
+        )
 
     # 2. Build composite lmfit model + enforce physical constraints
     model = None
@@ -125,14 +140,12 @@ def fit_spectrum(
         bg.set_param_hint("x_mid", value=float(np.mean(x)), vary=False)
         params.update(bg.make_params(c0=float(np.median(y_work)), c1=0.0, c2=0.0))
         model = bg if model is None else model + bg
-    elif baseline != "none":
-        raise ValueError(f"Unsupported baseline type: {baseline}")
 
     # 3. Run deterministic fit
     result = model.fit(y_work, params, x=x)
     residuals = y_work - result.best_fit
 
-    rmse = float(np.sqrt(np.mean(residuals**2)))
+    fit_rmse = float(np.sqrt(np.mean(residuals**2)))
     ss_res = float(np.sum(residuals**2))
     ss_tot = float(np.sum((y_work - np.mean(y_work)) ** 2))
     r2 = 1.0 - (ss_res / ss_tot) if ss_tot > 0 else 0.0
@@ -146,7 +159,7 @@ def fit_spectrum(
 
     return {
         "success": bool(result.success),
-        "rmse": round(rmse, 4),
+        "fit_rmse": round(fit_rmse, 4),
         "r2": round(r2, 6),
         "aic": round(float(result.aic), 3),
         "despiked_indices": despiked_indices,
