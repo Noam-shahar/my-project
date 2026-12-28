@@ -10,7 +10,7 @@ In every iteration of the `PRRA loop`, inspect the diagnostic summary from `fitt
 
 1. **Check for artifacts first (`despiking`):**
    - Look at `top_residuals`. Narrow, sharp outliers (`1–6` pixels wide with extreme residuals) are `cosmic ray` artifacts, not molecular peaks.
-   - Never place a `gaussian` or `lorentzian` center on a narrow spike. If spikes remain, adjust `despike_threshold` (or `half_window`) first before trusting the `run`.
+   - Never place a `gaussian` or `lorentzian` center on a narrow spike. If spikes remain, adjust `despike_threshold` (or `despike_half_window`) first before trusting the `run`.
 
 2. **Identify the physical peak structure (`whole fit` vs. multi-peak):**
    - Check the broad residual regions and local maxima across the entire `Raman shift` window. A wide residual bump (dozens of pixels wide) indicates an unmodeled peak or an overlapping doublet (such as the $\text{CCl}_4$ `Fermi doublet` near $762$ and $790\,\text{cm}^{-1}$), not random noise.

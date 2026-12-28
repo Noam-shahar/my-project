@@ -1,5 +1,5 @@
 ---
-name: remy
+name: Remy
 description: Reconstructs corrupted Raman spectra through the iterative PRRA loop using raman_ground (loader.py, fitter.py), inspects top_residuals, and compares whole fit vs. stitch fit strategies. Never accesses benchmark/ground_truth/ or pushes to GitHub.
 tools: ["read", "search", "edit", "execute", "skill"]
 skills: ["prra-raman-inspection"]
