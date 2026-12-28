@@ -88,6 +88,11 @@ Quick reference for the repository structure, Git status indicators, and common 
 - **Root cause & fix:** Evaluating $c_0 + c_1 x + c_2 x^2$ on uncentered wavenumbers creates severe numerical collinearity ($x^2 \sim 2 \times 10^5$) in the Levenberg–Marquardt Jacobian. Replaced it with a centered quadratic baseline $c_0 + c_1(x - x_{\text{mid}}) + c_2(x - x_{\text{mid}})^2$ (`x_mid = np.mean(x)`, fixed via `vary=False`), restoring immediate convergence (`r2 = 0.9855 > 0.94` linear baseline).
 - **Status:** Resolved.
 
+##### Failure #6 — UnboundLocalError When Plotting Quadratic Baseline (`plotting.py`)
+- **Symptom:** Calling `evaluate_fitted_curve` or `plot_winning_fit` with `baseline="quadratic"` raised `UnboundLocalError: cannot access local variable 'bg' where it is not associated with a value`.
+- **Root cause & fix:** During the Failure #5 refactor (replacing lmfit's `PolynomialModel` with the centered quadratic baseline), a leftover `total += bg.eval(params=bg_params, x=x_arr)` call remained in the `quadratic` branch of `plotting.py`, undetected because existing plotting tests only ran with `baseline="linear"`. Added a regression test (`test_plotting_supports_quadratic_baseline` in `tests/test_fitter.py`), reproduced the failure, removed the dead `bg.eval(...)` line and unused `PolynomialModel` import, and verified all 13/13 tests pass.
+- **Status:** Resolved.
+
 ## Running Checklist
 
 ### Completed Foundation (Ground Simulator)
@@ -103,6 +108,7 @@ Quick reference for the repository structure, Git status indicators, and common 
 - [x] Add remaining `CCl4` peak pairs from the cloud to `data/`
 - [x] Add standalone `plotting.py` helper (separate from the headless ground) supporting both 3-model visual comparison and winning-fit + residuals figures
 - [x] Add centered `baseline="quadratic"` support to `fitter.py` and `plotting.py` (12/12 unit tests passing)
+- [x] Add centered baseline="quadratic" support to fitter.py and plotting.py, plus quadratic plotting regression test (13/13 unit tests passing)
 
 ### Milestone M3 Deliverables (Week 6)
 - [x] Write `docs/spec.md` (Goal, Non-goals, Anti-goals, Boundary, Constraints, and Success Criteria)
